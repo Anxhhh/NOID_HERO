@@ -148,6 +148,8 @@ export default function CosmicField({
   const planetPointsRef = useRef(null);
   const planetRing1Ref = useRef(null);
   const planetRing2Ref = useRef(null);
+  const moon1Ref = useRef(null);
+  const moon2Ref = useRef(null);
   const fragmentsRef = useRef(null);
   const meteorRef = useRef(null);
   const burstRef = useRef(0);
@@ -479,14 +481,22 @@ export default function CosmicField({
 
       if (!reducedMotion) {
         // Continuous axial rotation giving real universe motion
-        const spin = elapsed * 0.11 + p * 0.65;
+        const spin = elapsed * 0.14 + p * 0.85;
         if (planetWireRef.current) planetWireRef.current.rotation.y = spin;
         if (planetPointsRef.current) planetPointsRef.current.rotation.y = spin;
         if (planetRing1Ref.current) {
-          planetRing1Ref.current.rotation.y = -elapsed * 0.16;
+          planetRing1Ref.current.rotation.y = -elapsed * 0.18;
         }
         if (planetRing2Ref.current) {
-          planetRing2Ref.current.rotation.y = elapsed * 0.11;
+          planetRing2Ref.current.rotation.y = elapsed * 0.13;
+        }
+        if (moon1Ref.current) {
+          const a1 = elapsed * 0.42;
+          moon1Ref.current.position.set(Math.cos(a1) * 4.55, 0, Math.sin(a1) * 4.55);
+        }
+        if (moon2Ref.current) {
+          const a2 = -elapsed * 0.28 + 2.2;
+          moon2Ref.current.position.set(Math.cos(a2) * 5.25, 0, Math.sin(a2) * 5.25);
         }
       }
     }
@@ -569,13 +579,25 @@ export default function CosmicField({
           <pointsMaterial color="#ff3b3b" size={0.045} transparent opacity={0.55} />
         </points>
 
-        {/* Concentric rotating planetary orbital rings */}
-        <lineLoop ref={planetRing1Ref} geometry={ring1Geo} rotation={[0.14, 0, 0.08]}>
-          <lineBasicMaterial color="#ff1a1a" transparent opacity={0.22} />
-        </lineLoop>
-        <lineLoop ref={planetRing2Ref} geometry={ring2Geo} rotation={[-0.12, 0, -0.06]}>
-          <lineBasicMaterial color="#ffffff" transparent opacity={0.08} />
-        </lineLoop>
+        {/* Concentric rotating planetary orbital rings + orbiting moons */}
+        <group rotation={[0.14, 0, 0.08]}>
+          <lineLoop ref={planetRing1Ref} geometry={ring1Geo}>
+            <lineBasicMaterial color="#ff1a1a" transparent opacity={0.22} />
+          </lineLoop>
+          <mesh ref={moon1Ref} position={[4.55, 0, 0]}>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshBasicMaterial color="#ff3b3b" />
+          </mesh>
+        </group>
+        <group rotation={[-0.12, 0, -0.06]}>
+          <lineLoop ref={planetRing2Ref} geometry={ring2Geo}>
+            <lineBasicMaterial color="#ffffff" transparent opacity={0.09} />
+          </lineLoop>
+          <mesh ref={moon2Ref} position={[-5.25, 0, 0]}>
+            <sphereGeometry args={[0.065, 10, 10]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
       </group>
 
       {/* Occasional cosmic shooting star */}

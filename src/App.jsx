@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion';
 import HeroScreen from './components/HeroScreen';
 import DetailsScreen from './components/DetailsScreen';
+import TeamAccessModal from './components/TeamAccessModal';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useViewport } from './hooks/useViewport';
 import { retroSfx } from './audio/retroSfx';
@@ -28,6 +29,7 @@ export default function App() {
   const window2Ref = useRef(null);
   const [burstSignal, setBurstSignal] = useState(0);
   const [activeWindow, setActiveWindow] = useState(0); // 0 = Screen 1, 1 = Screen 2
+  const [teamAccessOpen, setTeamAccessOpen] = useState(false);
   const lastTransitionRef = useRef(0);
   const touchStartRef = useRef({ x: 0, y: 0 });
 
@@ -47,7 +49,7 @@ export default function App() {
 
   const switchWindow = useCallback(
     (nextWindow) => {
-      if (gameMode !== 'idle') return;
+      if (gameMode !== 'idle' || teamAccessOpen) return;
       const now = Date.now();
       if (now - lastTransitionRef.current < 420) return;
       lastTransitionRef.current = now;
@@ -57,12 +59,12 @@ export default function App() {
         return nextWindow;
       });
     },
-    [gameMode]
+    [gameMode, teamAccessOpen]
   );
 
   // Wheel, touch swipe, and keyboard single-window parallax controls (zero native scroll)
   useEffect(() => {
-    if (gameMode !== 'idle') return undefined;
+    if (gameMode !== 'idle' || teamAccessOpen) return undefined;
 
     const onWheel = (e) => {
       if (Math.abs(e.deltaY) < 16) return;
@@ -115,7 +117,17 @@ export default function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeWindow, gameMode, switchWindow]);
+  }, [activeWindow, gameMode, teamAccessOpen, switchWindow]);
+
+  // Sync native inert state reliably on window transitions and modal lock
+  useEffect(() => {
+    if (window1Ref.current) {
+      window1Ref.current.inert = activeWindow !== 0 || teamAccessOpen;
+    }
+    if (window2Ref.current) {
+      window2Ref.current.inert = activeWindow !== 1 || teamAccessOpen;
+    }
+  }, [activeWindow, teamAccessOpen]);
 
   const handleStartGame = useCallback(() => {
     setActiveWindow(0);
@@ -165,14 +177,14 @@ export default function App() {
 
   // Clicking open cosmic space fires a cursor-centered sonar shockwave
   useEffect(() => {
-    if (gameMode !== 'idle') return undefined;
+    if (gameMode !== 'idle' || teamAccessOpen) return undefined;
     const onPointerDown = (e) => {
       if (e.target?.closest('button, a, input, form')) return;
       setBurstSignal((prev) => prev + 1);
     };
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [gameMode]);
+  }, [gameMode, teamAccessOpen]);
 
   // ESC exits active arcade gameplay cleanly back to Screen 1
   useEffect(() => {
@@ -186,19 +198,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [gameMode, handleExitGame]);
 
-  // Sync native inert state reliably on window transitions
-  useEffect(() => {
-    if (window1Ref.current) window1Ref.current.inert = activeWindow !== 0;
-    if (window2Ref.current) window2Ref.current.inert = activeWindow !== 1;
-  }, [activeWindow]);
-
   const parallaxTransition = reducedMotion
     ? { duration: 0.01 }
     : { duration: 0.72, ease: [0.22, 1, 0.36, 1] };
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050505] text-[#f5f5f5]">
-      {/* Fixed interactive Three.js cosmic universe + persistent 3D NOID logo */}
+      {/* Fixed interactive Three.js cosmic universe + rotating globe + persistent 3D NOID logo */}
       <Suspense fallback={<div aria-hidden="true" className="fixed inset-0 bg-[#050505]" />}>
         <NoidUniverseCanvas
           isMobile={isMobile}
@@ -223,14 +229,14 @@ export default function App() {
       />
 
       {/* Minimal 2-window parallax rail indicator */}
-      {gameMode === 'idle' ? (
+      {gameMode === 'idle' && !teamAccessOpen ? (
         <div
           aria-label="Window navigation"
           className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2.5 sm:flex lg:right-5"
         >
           {[
             { idx: 0, label: 'Window 1: NOID Emblem & Countdown' },
-            { idx: 1, label: 'Window 2: Access & Waitlist' },
+            { idx: 1, label: 'Window 2: Countdown & Waitlist' },
           ].map((dot) => (
             <button
               key={dot.idx}
@@ -248,12 +254,12 @@ export default function App() {
         </div>
       ) : null}
 
-      {/* Single-Window Dual-Layer Parallax Stage (Zero old-school scrollbar) */}
+      {/* Single-Window Dual-Layer Parallax Stage */}
       <main className="relative z-10 h-[100dvh] w-full overflow-hidden">
-        {/* Window 1: Centered Logo Space + Game + Countdown (Zero hero paragraph text) */}
+        {/* Window 1: Centered Logo Space + Game + Dot-Matrix Countdown */}
         <motion.div
           ref={window1Ref}
-          aria-hidden={activeWindow !== 0}
+          aria-hidden={activeWindow !== 0 || teamAccessOpen}
           animate={
             activeWindow === 0
               ? { opacity: 1, y: 0, scale: 1 }
@@ -278,10 +284,10 @@ export default function App() {
           />
         </motion.div>
 
-        {/* Window 2: Persistent Top Logo + Countdown + Job Title & Email Waitlist */}
+        {/* Window 2: Docked Logo + Dot-Matrix Countdown + Job Title & Email Waitlist */}
         <motion.div
           ref={window2Ref}
-          aria-hidden={activeWindow !== 1}
+          aria-hidden={activeWindow !== 1 || teamAccessOpen}
           animate={
             activeWindow === 1
               ? { opacity: 1, y: 0, scale: 1 }
@@ -296,10 +302,19 @@ export default function App() {
             inputRef={emailInputRef}
             onSuccessBurst={handlePulse}
             reducedMotion={reducedMotion}
+            isActive={activeWindow === 1}
             onBackToHero={() => switchWindow(0)}
+            onOpenTeamAccess={() => setTeamAccessOpen(true)}
           />
         </motion.div>
       </main>
+
+      {/* NOID team access modal */}
+      <TeamAccessModal
+        open={teamAccessOpen}
+        onClose={() => setTeamAccessOpen(false)}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 }

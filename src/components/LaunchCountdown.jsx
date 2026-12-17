@@ -1,8 +1,101 @@
 import { useEffect, useState } from 'react';
-import { Calendar } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const TARGET_TIMESTAMP = new Date('2027-01-01T00:00:00').getTime();
+
+// Crisp 5x7 LED/mini-dot matrix glyphs for digits 0-9
+const DIGIT_PATTERNS = {
+  '0': [
+    '01110',
+    '10001',
+    '10011',
+    '10101',
+    '11001',
+    '10001',
+    '01110',
+  ],
+  '1': [
+    '00100',
+    '01100',
+    '00100',
+    '00100',
+    '00100',
+    '00100',
+    '01110',
+  ],
+  '2': [
+    '01110',
+    '10001',
+    '00001',
+    '00110',
+    '01000',
+    '10000',
+    '11111',
+  ],
+  '3': [
+    '11110',
+    '00001',
+    '00001',
+    '01110',
+    '00001',
+    '00001',
+    '11110',
+  ],
+  '4': [
+    '00010',
+    '00110',
+    '01010',
+    '10010',
+    '11111',
+    '00010',
+    '00010',
+  ],
+  '5': [
+    '11111',
+    '10000',
+    '11110',
+    '00001',
+    '00001',
+    '10001',
+    '01110',
+  ],
+  '6': [
+    '01110',
+    '10000',
+    '10000',
+    '11110',
+    '10001',
+    '10001',
+    '01110',
+  ],
+  '7': [
+    '11111',
+    '00001',
+    '00010',
+    '00100',
+    '01000',
+    '01000',
+    '01000',
+  ],
+  '8': [
+    '01110',
+    '10001',
+    '10001',
+    '01110',
+    '10001',
+    '10001',
+    '01110',
+  ],
+  '9': [
+    '01110',
+    '10001',
+    '10001',
+    '01111',
+    '00001',
+    '00001',
+    '01110',
+  ],
+};
 
 function getTimeRemaining() {
   const diff = Math.max(0, TARGET_TIMESTAMP - Date.now());
@@ -17,7 +110,41 @@ function getTimeRemaining() {
     hours: String(hours).padStart(2, '0'),
     minutes: String(minutes).padStart(2, '0'),
     seconds: String(seconds).padStart(2, '0'),
+    rawSeconds: seconds,
   };
+}
+
+function DotMatrixDigit({ char, accent = false, compact = false, reducedMotion = false }) {
+  const rows = DIGIT_PATTERNS[char] || DIGIT_PATTERNS['0'];
+  const dotSize = compact ? 'h-[3px] w-[3px] sm:h-[3.5px] sm:w-[3.5px]' : 'h-[3.5px] w-[3.5px] sm:h-[4.5px] sm:w-[4.5px]';
+  const gap = compact ? 'gap-[2px]' : 'gap-[2px] sm:gap-[3px]';
+
+  return (
+    <div className={`grid grid-cols-5 ${gap}`} aria-hidden="true">
+      {rows.map((row, rIdx) =>
+        row.split('').map((cell, cIdx) => {
+          const active = cell === '1';
+          return (
+            <span
+              key={`${rIdx}-${cIdx}`}
+              style={
+                active && !reducedMotion
+                  ? { transitionDelay: `${(rIdx + cIdx) * 14}ms` }
+                  : undefined
+              }
+              className={`${dotSize} rounded-full transition-all duration-200 ${
+                active
+                  ? accent
+                    ? 'scale-105 bg-[#ff2b2b] shadow-[0_0_7px_rgba(255,36,36,0.9)]'
+                    : 'bg-white shadow-[0_0_5px_rgba(255,255,255,0.45)]'
+                  : 'bg-white/[0.06]'
+              }`}
+            />
+          );
+        })
+      )}
+    </div>
+  );
 }
 
 export default function LaunchCountdown({ reducedMotion = false, compact = false }) {
@@ -33,102 +160,100 @@ export default function LaunchCountdown({ reducedMotion = false, compact = false
 
   const units = [
     { label: 'DAYS', value: timeLeft.days, accent: false },
-    { label: 'HOURS', value: timeLeft.hours, accent: false },
+    { label: 'HRS', value: timeLeft.hours, accent: false },
     { label: 'MIN', value: timeLeft.minutes, accent: false },
     { label: 'SEC', value: timeLeft.seconds, accent: true },
   ];
+
+  // Live orbital cycle progress across each 60-second revolution
+  const orbitPct = ((60 - timeLeft.rawSeconds) / 60) * 100;
 
   return (
     <motion.aside
       aria-label="Countdown to NOID launch on 01 January 2027"
       data-testid={compact ? 'launch-countdown-details' : 'launch-countdown'}
-      initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+      initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={`relative mx-auto w-full overflow-hidden rounded-2xl border border-white/12 bg-[#080808]/85 backdrop-blur-md ${
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className={`group relative mx-auto w-full overflow-hidden border border-white/12 bg-[#070709]/82 backdrop-blur-md transition-colors hover:border-[#ff1a1a]/35 ${
         compact
-          ? 'max-w-[540px] px-3 py-2 sm:px-4 sm:py-2'
-          : 'max-w-[680px] px-3.5 py-2.5 sm:px-5 sm:py-3'
+          ? 'max-w-[520px] rounded-xl px-3 py-2 sm:px-4 sm:py-2.5'
+          : 'max-w-[660px] rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5'
       }`}
     >
-      {/* Signature 1px glowing red horizon line across top edge */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#ff1a1a]/80 to-transparent"
-      />
+      {/* Top orbital progress sweep bar */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-white/[0.05]">
+        <div
+          className="h-full bg-gradient-to-r from-[#5a060a] via-[#ff1a1a] to-[#ff7a66] transition-[width] duration-700 ease-out"
+          style={{ width: `${Math.max(4, orbitPct)}%` }}
+        />
+      </div>
 
-      <div
-        className={`flex items-center justify-between gap-2 ${
-          compact ? 'flex-row gap-2.5 sm:gap-4' : 'flex-col sm:flex-row sm:gap-4'
-        }`}
-      >
-        {/* Left: Target date readout */}
-        <div className="flex items-center gap-2 sm:gap-3">
+      {/* Header Telemetry Row */}
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-white/[0.07] pb-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full bg-[#ff1a1a] ${
+              reducedMotion ? '' : 'animate-pulse'
+            }`}
+            aria-hidden="true"
+          />
+          <span className="font-mono text-[9px] tracking-[0.22em] text-zinc-400 sm:text-[10px]">
+            CHRONO // ORBITAL LOCK
+          </span>
+        </div>
+
+        <span className="font-pixel text-[11px] tracking-[0.16em] text-[#ff3333] sm:text-xs">
+          01 JAN 2027
+        </span>
+      </div>
+
+      {/* 4 Mini-Dot Matrix Digit Modules */}
+      <div className="grid grid-cols-4 items-center gap-1.5 sm:gap-3">
+        {units.map((unit, idx) => (
           <div
-            className={`flex shrink-0 items-center justify-center rounded-lg border border-[#ff1a1a]/35 bg-[#ff1a1a]/10 ${
-              compact ? 'h-7 w-7' : 'h-8 w-8'
+            key={unit.label}
+            className={`relative flex flex-col items-center justify-center rounded-lg border transition-colors ${
+              compact ? 'py-1.5 px-1 sm:py-2 sm:px-2' : 'py-2 px-1 sm:py-2.5 sm:px-2.5'
+            } ${
+              unit.accent
+                ? 'border-[#ff1a1a]/40 bg-[#ff1a1a]/[0.07]'
+                : 'border-white/[0.08] bg-[#0c0c10]/90 group-hover:border-white/[0.14]'
             }`}
           >
-            <Calendar
-              className={compact ? 'h-3.5 w-3.5 text-[#ff2b2b]' : 'h-4 w-4 text-[#ff2b2b]'}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="hidden h-5 w-px bg-white/10 sm:block" aria-hidden="true" />
-          <div className="text-left">
-            <p className="flex items-center gap-1.5 font-mono text-[8px] tracking-[0.18em] text-zinc-400 sm:text-[9px]">
-              <span
-                className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff1a1a]"
-                aria-hidden="true"
-              />
-              <span>INCOMING</span>
-            </p>
-            <p
-              className={`font-pixel tracking-[0.12em] text-[#ff2b2b] ${
-                compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
-              }`}
-            >
-              01 JAN 2027
-            </p>
-          </div>
-        </div>
+            {/* Screen-reader accessible live numeric readout */}
+            <span className="sr-only">
+              {unit.value} {unit.label}
+            </span>
 
-        {/* Right: 4 crisp pixelated countdown tiles */}
-        <div
-          className={`grid grid-cols-4 gap-1.5 sm:gap-2 ${
-            compact ? 'w-auto' : 'w-full sm:w-auto'
-          }`}
-        >
-          {units.map((unit) => (
-            <div
-              key={unit.label}
-              className={`flex flex-col items-center justify-center rounded-lg border ${
-                compact
-                  ? 'min-w-[44px] px-1.5 py-1 sm:min-w-[54px] sm:px-2.5'
-                  : 'px-2 py-1.5 sm:min-w-[66px] sm:px-3'
-              } ${
-                unit.accent
-                  ? 'border-[#ff1a1a]/40 bg-[#ff1a1a]/[0.08]'
-                  : 'border-white/10 bg-[#0e0e11]/95'
-              }`}
-            >
-              <span
-                className={`font-pixel leading-none tracking-[0.06em] tabular-nums ${
-                  compact ? 'text-sm sm:text-lg' : 'text-lg sm:text-2xl'
-                } ${
-                  unit.accent
-                    ? 'text-[#ff4d4d] [text-shadow:0_0_12px_rgba(255,26,26,0.45)]'
-                    : 'text-white'
-                }`}
-              >
-                {unit.value}
-              </span>
-              <span className="mt-0.5 font-mono text-[7px] tracking-[0.16em] text-zinc-400 sm:mt-1 sm:text-[9px]">
+            {/* Visual 5x7 luminous mini-dot matrix pair */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <DotMatrixDigit
+                char={unit.value[0]}
+                accent={unit.accent}
+                compact={compact}
+                reducedMotion={reducedMotion}
+              />
+              <DotMatrixDigit
+                char={unit.value[1]}
+                accent={unit.accent}
+                compact={compact}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+
+            <div className="mt-1.5 flex items-center gap-1">
+              <span className="font-mono text-[8px] tracking-[0.2em] text-zinc-400 sm:text-[9px]">
                 {unit.label}
               </span>
+              {idx < 3 ? (
+                <span className="hidden text-[8px] text-[#ff1a1a]/50 sm:inline" aria-hidden="true">
+                  ·
+                </span>
+              ) : null}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </motion.aside>
   );
