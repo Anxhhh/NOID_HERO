@@ -86,16 +86,18 @@ export default function DetailsScreen({
         aria-hidden="true"
       />
 
-      {/* Professionally distributed Screen 2 content filling mobile & desktop space evenly */}
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-evenly py-1 text-center sm:justify-center sm:gap-5">
-        <motion.div {...stagger(0.08)} className="w-full">
+      {/* Professionally distributed Screen 2 content:
+          Mobile (<sm): Text (top) -> Email (mid) -> Clock (bottom)
+          Desktop (sm+): Clock -> Text -> Email */}
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-between py-2 text-center sm:justify-center sm:gap-5 sm:py-1">
+        <motion.div {...stagger(0.08)} className="order-3 w-full sm:order-1">
           <LaunchCountdown reducedMotion={reducedMotion} compact />
         </motion.div>
 
-        <motion.div {...stagger(0.16)} className="flex flex-col items-center">
+        <motion.div {...stagger(0.16)} className="order-1 flex flex-col items-center sm:order-2">
           <div
             aria-hidden="true"
-            className="mb-2.5 flex items-center gap-2 sm:mb-3"
+            className="mb-2 flex items-center gap-2 sm:mb-3"
           >
             <span className="h-px w-6 bg-white/15" />
             <span className="h-1 w-1 bg-[#ff1a1a]" />
@@ -104,7 +106,7 @@ export default function DetailsScreen({
 
           <h1
             id="details-screen-heading"
-            className="noid-glitch-hover font-display text-[2rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
+            className="noid-glitch-hover font-display text-[1.95rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
           >
             You are not your
             <br />
@@ -116,7 +118,7 @@ export default function DetailsScreen({
           </p>
         </motion.div>
 
-        <motion.div {...stagger(0.24)} className="w-full">
+        <motion.div {...stagger(0.24)} className="order-2 w-full sm:order-3">
           <WaitlistForm
             inputRef={inputRef}
             onSuccessBurst={onSuccessBurst}
