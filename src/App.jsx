@@ -228,32 +228,6 @@ export default function App() {
         className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_50%_42%,rgba(255,26,26,0.09),transparent_50%),radial-gradient(ellipse_85%_34%_at_50%_108%,rgba(255,26,26,0.22),transparent_68%),radial-gradient(circle_at_50%_50%,transparent_55%,rgba(5,5,5,0.82)_100%)]"
       />
 
-      {/* Minimal 2-window parallax rail indicator */}
-      {gameMode === 'idle' && !teamAccessOpen ? (
-        <div
-          aria-label="Window navigation"
-          className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2.5 sm:flex lg:right-5"
-        >
-          {[
-            { idx: 0, label: 'Window 1: NOID Emblem & Countdown' },
-            { idx: 1, label: 'Window 2: Countdown & Waitlist' },
-          ].map((dot) => (
-            <button
-              key={dot.idx}
-              type="button"
-              onClick={() => switchWindow(dot.idx)}
-              aria-label={dot.label}
-              aria-current={activeWindow === dot.idx ? 'step' : undefined}
-              className={`h-2 w-2 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a] ${
-                activeWindow === dot.idx
-                  ? 'scale-125 bg-[#ff1a1a] shadow-[0_0_10px_rgba(255,26,26,0.8)]'
-                  : 'bg-white/25 hover:bg-white/60'
-              }`}
-            />
-          ))}
-        </div>
-      ) : null}
-
       {/* Single-Window Dual-Layer Parallax Stage */}
       <main className="relative z-10 h-[100dvh] w-full overflow-hidden">
         {/* Window 1: Centered Logo Space + Game + Dot-Matrix Countdown */}

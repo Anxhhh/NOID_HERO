@@ -82,34 +82,41 @@ export default function DetailsScreen({
 
       {/* Top cosmic stage framing the docked persistent 3D NOID logo */}
       <div
-        className="h-[15dvh] min-h-[92px] max-h-[150px] w-full shrink-0 sm:h-[20dvh] sm:min-h-[130px] sm:max-h-[188px]"
+        className="h-[17dvh] min-h-[104px] max-h-[168px] w-full shrink-0 sm:h-[20dvh] sm:min-h-[130px] sm:max-h-[188px]"
         aria-hidden="true"
       />
 
-      {/* Refined Screen 2 Core Content with staggered kinetic motion over the rotating globe */}
-      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center text-center">
-        <motion.div {...stagger(0.08)} className="mb-3.5 w-full sm:mb-5">
+      {/* Professionally distributed Screen 2 content filling mobile & desktop space evenly */}
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-evenly py-1 text-center sm:justify-center sm:gap-5">
+        <motion.div {...stagger(0.08)} className="w-full">
           <LaunchCountdown reducedMotion={reducedMotion} compact />
         </motion.div>
 
-        <motion.h1
-          id="details-screen-heading"
-          {...stagger(0.16)}
-          className="noid-glitch-hover font-display text-[1.9rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
-        >
-          You are not your
-          <br />
-          job title.
-        </motion.h1>
+        <motion.div {...stagger(0.16)} className="flex flex-col items-center">
+          <div
+            aria-hidden="true"
+            className="mb-2.5 flex items-center gap-2 sm:mb-3"
+          >
+            <span className="h-px w-6 bg-white/15" />
+            <span className="h-1 w-1 bg-[#ff1a1a]" />
+            <span className="h-px w-6 bg-white/15" />
+          </div>
 
-        <motion.p
-          {...stagger(0.24)}
-          className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-zinc-300 sm:mt-3 sm:text-base"
-        >
-          We’re building something for people who never fit in one.
-        </motion.p>
+          <h1
+            id="details-screen-heading"
+            className="noid-glitch-hover font-display text-[2rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
+          >
+            You are not your
+            <br />
+            job title.
+          </h1>
 
-        <motion.div {...stagger(0.32)} className="mt-3.5 w-full sm:mt-5">
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-zinc-300 sm:mt-3 sm:text-base">
+            We’re building something for people who never fit in one.
+          </p>
+        </motion.div>
+
+        <motion.div {...stagger(0.24)} className="w-full">
           <WaitlistForm
             inputRef={inputRef}
             onSuccessBurst={onSuccessBurst}
@@ -123,7 +130,7 @@ export default function DetailsScreen({
       </div>
 
       {/* Minimal Bottom HUD Bar with Team Access popup trigger */}
-      <footer className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3">
+      <footer className="mt-auto flex w-full shrink-0 items-center justify-between gap-3 border-t border-white/10 pt-3">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <HudCrosshairMarker />
           <button
