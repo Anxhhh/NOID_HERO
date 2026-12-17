@@ -298,12 +298,18 @@ export default function CosmicField({
     bandMat.uniforms.uPointer.value.set(px, py);
     bandMat.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
     bandMat.uniforms.uBurst.value = burstRef.current;
-    bandMat.uniforms.uCenterY.value = gameMode === 'playing'
-      ? viewport.height * (isMobile ? 0.14 : 0.13)
-      : centerY;
+    const p = scrollRef?.current ?? 0;
+    bandMat.uniforms.uCenterY.value =
+      gameMode === 'playing'
+        ? viewport.height * (isMobile ? 0.14 : 0.13)
+        : viewport.height *
+          THREE.MathUtils.lerp(
+            isMobile ? 0.08 : 0.06,
+            isMobile ? 0.365 : 0.345,
+            p
+          );
 
     if (starsRef.current && !reducedMotion) {
-      const s = scrollRef?.current ?? 0;
       starsRef.current.position.x = THREE.MathUtils.lerp(
         starsRef.current.position.x,
         -px * 0.8,
@@ -311,10 +317,10 @@ export default function CosmicField({
       );
       starsRef.current.position.y = THREE.MathUtils.lerp(
         starsRef.current.position.y,
-        -py * 0.6 + s * 0.9,
-        0.05
+        -py * 0.6 + p * 1.35,
+        0.06
       );
-      starsRef.current.rotation.z = elapsed * 0.014;
+      starsRef.current.rotation.z = elapsed * 0.014 + p * 0.12;
     }
 
     if (orbitRingRef.current && !reducedMotion) {

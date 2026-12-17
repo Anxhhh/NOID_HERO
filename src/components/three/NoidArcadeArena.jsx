@@ -458,21 +458,20 @@ export default function NoidArcadeArena({
     const g = gameRef.current;
 
     const scrollProgress = scrollRef?.current ?? 0;
-    const maxWidthFit = viewport.width * (isMobile ? 0.72 : isPlaying ? 0.44 : 0.42);
-    const maxHeightFit = viewport.height * (isMobile ? 0.42 : 0.48);
-    // Keep the 3D NOID logo prominently sized on Screen 1 and cleanly framed on Screen 2
-    const scrollScaleFactor = isPlaying ? 1 : THREE.MathUtils.lerp(1.06, 0.9, scrollProgress);
-    const logoScale = Math.min(maxWidthFit, maxHeightFit * 1.9, 4.4) * scrollScaleFactor;
+    const maxWidthFit = viewport.width * (isMobile ? 0.86 : isPlaying ? 0.44 : 0.68);
+    const maxHeightFit = viewport.height * (isMobile ? 0.62 : 0.72);
+    // Screen 1 (0): commanding centered NOID logo filling the middle space;
+    // Screen 2 (1): compact emblem docked cleanly at the top of Window 2
+    const scrollScaleFactor = isPlaying ? 1 : THREE.MathUtils.lerp(1.0, 0.56, scrollProgress);
+    const logoScale = Math.min(maxWidthFit, maxHeightFit * 1.9, 6.4) * scrollScaleFactor;
     const quadSize = 0.072 * logoScale;
 
-    // On Screen 1 (scroll=0), logo sits prominently in the upper-middle hero stage;
-    // on Screen 2 (scroll=1), logo glides slightly higher to frame the Details section cleanly below it
     const targetBaseY = isPlaying
       ? viewport.height * (isMobile ? 0.14 : 0.13)
       : viewport.height *
         THREE.MathUtils.lerp(
-          isMobile ? 0.295 : 0.285,
-          isMobile ? 0.305 : 0.295,
+          isMobile ? 0.08 : 0.06,
+          isMobile ? 0.365 : 0.345,
           scrollProgress
         );
 
@@ -811,11 +810,11 @@ export default function NoidArcadeArena({
           0.08
         );
 
-        const scrollTilt = Math.sin(scrollProgress * Math.PI) * 0.28;
+        const scrollTilt = Math.sin(scrollProgress * Math.PI) * 0.42;
         group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, px * 0.28 + scrollTilt, 0.08);
         group.rotation.x = THREE.MathUtils.lerp(
           group.rotation.x,
-          -py * 0.2 - scrollProgress * 0.08,
+          -py * 0.2 - scrollProgress * 0.1,
           0.08
         );
         group.rotation.z = THREE.MathUtils.lerp(

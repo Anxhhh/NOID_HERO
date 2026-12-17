@@ -1,6 +1,6 @@
-import { motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import WaitlistForm from './WaitlistForm';
+import LaunchCountdown from './LaunchCountdown';
 
 function HudCrosshairMarker({ className = '' }) {
   return (
@@ -38,22 +38,13 @@ export default function DetailsScreen({
   inputRef,
   onSuccessBurst,
   reducedMotion,
-  onScrollToTop,
+  onBackToHero,
 }) {
-  const reveal = reducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 18 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { amount: 0.35, once: false },
-        transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-      };
-
   return (
     <section
       id="screen-details"
       aria-labelledby="details-screen-heading"
-      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl shrink-0 snap-start snap-always flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
+      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
     >
       {/* Subtle left/right HUD crosshair rails matching Screen 1 */}
       <div
@@ -73,11 +64,11 @@ export default function DetailsScreen({
         <HudCrosshairMarker />
       </div>
 
-      {/* Top micro status indicator */}
+      {/* Top micro status tags */}
       <div className="flex w-full items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 border border-white/15 bg-[#121212]/80 px-2.5 py-1 font-pixel text-[11px] tracking-[0.12em] text-zinc-200 backdrop-blur-sm sm:px-3">
           <span className="h-1.5 w-1.5 bg-[#ff1a1a]" aria-hidden="true" />
-          <span>ACCESS // SCREEN 02</span>
+          <span>ACCESS // WINDOW 02</span>
         </span>
 
         <span className="font-pixel text-[11px] tracking-[0.16em] text-[#ff4d4d]">
@@ -85,42 +76,43 @@ export default function DetailsScreen({
         </span>
       </div>
 
-      {/* Cosmic stage keeping the persistent 3D NOID logo visible & unobstructed */}
+      {/* Top cosmic spacer for the persistent docked 3D NOID logo */}
       <div
-        className="h-[24dvh] min-h-[140px] max-h-[225px] w-full shrink-0 sm:h-[26dvh] sm:min-h-[165px] sm:max-h-[245px]"
+        className="h-[15dvh] min-h-[88px] max-h-[145px] w-full shrink-0 sm:h-[18dvh] sm:min-h-[115px] sm:max-h-[165px]"
         aria-hidden="true"
       />
 
-      {/* Screen 2 Core Content: Job Title + Email Waitlist */}
-      <motion.div
-        {...reveal}
-        className="mx-auto my-auto w-full max-w-3xl text-center"
-      >
-        <h2
+      {/* Screen 2 Core Content: Countdown + Job Title + Email Waitlist */}
+      <div className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center text-center">
+        <div className="mb-3 w-full sm:mb-4">
+          <LaunchCountdown reducedMotion={reducedMotion} compact />
+        </div>
+
+        <h1
           id="details-screen-heading"
-          className="noid-glitch-hover font-display text-[2.1rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.75rem]"
+          className="noid-glitch-hover font-display text-[1.9rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.4rem]"
         >
           You are not your
           <br />
           job title.
-        </h2>
+        </h1>
 
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-300 sm:mt-4 sm:text-base">
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-300 sm:mt-3 sm:text-base">
           We’re building something for people who never fit in one.
         </p>
 
-        <div className="mt-5 sm:mt-6">
+        <div className="mt-3.5 w-full sm:mt-5">
           <WaitlistForm
             inputRef={inputRef}
             onSuccessBurst={onSuccessBurst}
             reducedMotion={reducedMotion}
             idSuffix="details"
           />
-          <p className="mt-2.5 font-pixel text-xs tracking-[0.14em] text-zinc-400">
+          <p className="mt-2 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 sm:text-xs">
             WAITLIST GETS IN FIRST.
           </p>
         </div>
-      </motion.div>
+      </div>
 
       {/* Minimal Bottom HUD Bar */}
       <footer className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3">
@@ -140,10 +132,10 @@ export default function DetailsScreen({
         <div className="flex shrink-0 items-center gap-3">
           <button
             type="button"
-            onClick={onScrollToTop}
+            onClick={onBackToHero}
             className="inline-flex cursor-pointer items-center gap-1 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
           >
-            <span>BACK TO TOP</span>
+            <span>BACK</span>
             <ArrowUp className="h-3 w-3" aria-hidden="true" />
           </button>
           <NoidCornerDotCluster />

@@ -36,8 +36,28 @@ function hasWebGLSupport() {
   }
 }
 
-function CameraRig({ pointerRef, scrollRef, isMobile, reducedMotion, gameMode }) {
-  useFrame((state) => {
+function CameraRig({
+  pointerRef,
+  activeWindow,
+  windowProgressRef,
+  isMobile,
+  reducedMotion,
+  gameMode,
+}) {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const target = gameMode === 'playing' ? 0 : activeWindow;
+    if (reducedMotion) {
+      windowProgressRef.current = target;
+    } else {
+      const k = 1 - Math.exp(-delta * 6.2);
+      windowProgressRef.current = THREE.MathUtils.lerp(
+        windowProgressRef.current,
+        target,
+        k
+      );
+    }
+
     const cam = state.camera;
     const baseZ = isMobile ? 7.6 : 6.4;
     if (reducedMotion || gameMode === 'playing') {
@@ -48,13 +68,15 @@ function CameraRig({ pointerRef, scrollRef, isMobile, reducedMotion, gameMode })
       return;
     }
 
-    const s = scrollRef.current;
-    const targetX = pointerRef.current.x * 0.45;
-    const targetY = pointerRef.current.y * 0.28 - s * 0.22;
+    const p = windowProgressRef.current;
+    // Mid-transition warp dip creates an intentional 3D spatial parallax push between Window 1 & Window 2
+    const warpDip = Math.sin(p * Math.PI) * 0.65;
+    const targetX = pointerRef.current.x * 0.44;
+    const targetY = pointerRef.current.y * 0.28 - p * 0.26;
     cam.position.x = THREE.MathUtils.lerp(cam.position.x, targetX, 0.055);
     cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetY, 0.055);
-    cam.position.z = THREE.MathUtils.lerp(cam.position.z, baseZ + s * 0.25, 0.055);
-    cam.lookAt(0, -s * 0.08, 0);
+    cam.position.z = THREE.MathUtils.lerp(cam.position.z, baseZ - warpDip + p * 0.35, 0.08);
+    cam.lookAt(0, -p * 0.08, 0);
   });
   return null;
 }
@@ -65,32 +87,13 @@ export default function NoidUniverseCanvas({
   burstSignal = 0,
   gameMode = 'idle',
   gameSessionId = 0,
-  scrollContainerRef,
+  activeWindow = 0, // 0 = Window 1, 1 = Window 2
   onHudUpdate,
   onGameOver,
 }) {
   const [webglReady, setWebglReady] = useState(() => hasWebGLSupport());
   const pointerRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, active: false });
-  const scrollRef = useRef(0);
-
-  useEffect(() => {
-    const container = scrollContainerRef?.current;
-    if (!container) return undefined;
-
-    const updateScroll = () => {
-      const h = Math.max(container.clientHeight, 1);
-      scrollRef.current = THREE.MathUtils.clamp(container.scrollTop / h, 0, 1);
-    };
-
-    updateScroll();
-    container.addEventListener('scroll', updateScroll, { passive: true });
-    window.addEventListener('resize', updateScroll, { passive: true });
-
-    return () => {
-      container.removeEventListener('scroll', updateScroll);
-      window.removeEventListener('resize', updateScroll);
-    };
-  }, [scrollContainerRef]);
+  const windowProgressRef = useRef(activeWindow);
 
   useEffect(() => {
     if (reducedMotion && gameMode !== 'playing') return undefined;
@@ -183,14 +186,15 @@ export default function NoidUniverseCanvas({
           <Suspense fallback={null}>
             <CameraRig
               pointerRef={pointerRef}
-              scrollRef={scrollRef}
+              activeWindow={activeWindow}
+              windowProgressRef={windowProgressRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               gameMode={gameMode}
             />
             <CosmicField
               pointerRef={pointerRef}
-              scrollRef={scrollRef}
+              scrollRef={windowProgressRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               burstSignal={burstSignal}
@@ -198,7 +202,7 @@ export default function NoidUniverseCanvas({
             />
             <NoidArcadeArena
               pointerRef={pointerRef}
-              scrollRef={scrollRef}
+              scrollRef={windowProgressRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               burstSignal={burstSignal}

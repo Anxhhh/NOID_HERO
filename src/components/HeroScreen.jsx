@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { ArrowDown, Gamepad2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import LaunchCountdown from './LaunchCountdown';
 
@@ -23,25 +22,16 @@ export default function HeroScreen({
   onToggleSfx,
   onStartGame,
   onExitGame,
-  onScrollToDetails,
+  onGoToDetails,
 }) {
   const isPlaying = gameMode === 'playing';
   const isGameOver = gameMode === 'gameover';
 
-  const fadeUp = (delay = 0) =>
-    reducedMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 12 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] },
-        };
-
   return (
     <section
       id="screen-hero"
-      aria-labelledby="hero-screen-heading"
-      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl shrink-0 snap-start snap-always flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
+      aria-label="NOID Cosmic Stage and Launch Countdown"
+      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
     >
       {/* Subtle left/right HUD crosshair rails */}
       <div
@@ -61,7 +51,7 @@ export default function HeroScreen({
         <HudCrosshairMarker />
       </div>
 
-      {/* Minimal Top Status Bar (No navigation header) */}
+      {/* Top Minimal Status Tags (No website header/nav) */}
       {isPlaying ? (
         <div
           role="status"
@@ -134,27 +124,21 @@ export default function HeroScreen({
         </div>
       ) : (
         <div className="flex w-full items-center justify-between gap-3">
-          <motion.div
-            {...fadeUp(0.05)}
-            className="inline-flex items-center gap-2 border border-white/15 bg-[#121212]/80 px-2.5 py-1 backdrop-blur-sm sm:px-3"
-          >
+          <div className="inline-flex items-center gap-2 border border-white/15 bg-[#121212]/80 px-2.5 py-1 backdrop-blur-sm sm:px-3">
             <span className="h-1.5 w-1.5 bg-[#ff1a1a]" aria-hidden="true" />
             <span className="font-pixel text-[11px] tracking-[0.08em] text-zinc-100 sm:text-xs">
               NOID. Get in first
             </span>
-          </motion.div>
+          </div>
 
-          <motion.div
-            {...fadeUp(0.1)}
-            className="inline-flex items-center gap-2 font-pixel text-[11px] tracking-[0.14em] text-[#ff4d4d]"
-          >
+          <div className="inline-flex items-center gap-2 font-pixel text-[11px] tracking-[0.14em] text-[#ff4d4d]">
             <span className="inline-block h-1.5 w-1.5 animate-pulse bg-[#ff1a1a]" aria-hidden="true" />
             <span>HI-SCORE // {String(hiScore).padStart(6, '0')}</span>
-          </motion.div>
+          </div>
         </div>
       )}
 
-      {/* Main Content Area: Active Game OR Screen 1 Hero */}
+      {/* Main Content Area */}
       {isPlaying ? (
         <div className="flex flex-1 flex-col items-center justify-end pb-3 text-center">
           <p className="pointer-events-none border border-white/15 bg-[#050505]/75 px-3 py-1 font-pixel text-[10px] tracking-[0.16em] text-zinc-400 backdrop-blur-sm sm:text-xs">
@@ -172,12 +156,9 @@ export default function HeroScreen({
             <p className="font-pixel text-xs tracking-[0.2em] text-[#ff3b3b]">
               MISSION OVER // NOID-80
             </p>
-            <h1
-              id="hero-screen-heading"
-              className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl"
-            >
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               SCORE {String(lastRunStats.score).padStart(6, '0')}
-            </h1>
+            </h2>
             <p className="mt-2 font-pixel text-xs tracking-[0.14em] text-zinc-400">
               WAVE {String(lastRunStats.wave).padStart(2, '0')} · HI-SCORE{' '}
               {String(hiScore).padStart(6, '0')}
@@ -204,65 +185,44 @@ export default function HeroScreen({
         </div>
       ) : (
         <>
-          {/* Prominent cosmic stage reserved for the persistent 3D NOID logo */}
-          <div className="relative flex h-[34dvh] min-h-[195px] max-h-[305px] w-full items-end justify-center gap-2 sm:h-[36dvh] sm:min-h-[235px] sm:max-h-[330px]">
-            <button
-              type="button"
-              onClick={onStartGame}
-              className="group relative inline-flex cursor-pointer items-center gap-2 border border-[#ff1a1a]/60 bg-[#080808]/88 px-3.5 py-1.5 font-pixel text-[11px] tracking-[0.14em] text-white transition-all hover:border-[#ff1a1a] hover:bg-[#ff1a1a] hover:shadow-[0_0_20px_rgba(255,26,26,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
-            >
-              <Gamepad2 className="h-3.5 w-3.5 text-[#ff3b3b] group-hover:text-white" aria-hidden="true" />
-              <span>▶ PLAY NOID-80 // BLAST THE LOGO</span>
-            </button>
+          {/* Open Center Stage — Reserved for the huge centered 3D NOID logo */}
+          <div className="flex-1" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={onToggleSfx}
-              aria-label={sfxEnabled ? 'Mute 8-bit arcade sound effects' : 'Enable 8-bit arcade sound effects'}
-              title={sfxEnabled ? 'SFX: ON' : 'SFX: OFF'}
-              className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center border border-white/15 bg-[#080808]/88 text-zinc-300 transition-colors hover:border-[#ff1a1a]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
-            >
-              {sfxEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-[#ff3b3b]" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          {/* Screen 1 Lower Dock: Game Controls + Countdown + Transition Prompt (No hero text) */}
+          <div className="mt-auto flex flex-col items-center gap-3 sm:gap-3.5">
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={onStartGame}
+                className="group inline-flex cursor-pointer items-center gap-2 border border-[#ff1a1a]/65 bg-[#080808]/90 px-3.5 py-1.5 font-pixel text-[11px] tracking-[0.14em] text-white transition-all hover:border-[#ff1a1a] hover:bg-[#ff1a1a] hover:shadow-[0_0_20px_rgba(255,26,26,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+              >
+                <Gamepad2 className="h-3.5 w-3.5 text-[#ff3b3b] group-hover:text-white" aria-hidden="true" />
+                <span>▶ PLAY NOID-80 // BLAST THE LOGO</span>
+              </button>
 
-          {/* Screen 1 Hero Statement (No job title or email revealed on Screen 1) */}
-          <div className="mx-auto mt-3 w-full max-w-3xl text-center sm:mt-4">
-            <motion.h1
-              id="hero-screen-heading"
-              {...fadeUp(0.16)}
-              className="noid-glitch-hover font-display text-[2.05rem] font-bold leading-[1.04] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.55rem]"
-            >
-              Built for people who
-              <br />
-              never fit in one.
-            </motion.h1>
+              <button
+                type="button"
+                onClick={onToggleSfx}
+                aria-label={sfxEnabled ? 'Mute 8-bit arcade sound effects' : 'Enable 8-bit arcade sound effects'}
+                title={sfxEnabled ? 'SFX: ON' : 'SFX: OFF'}
+                className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center border border-white/15 bg-[#080808]/90 text-zinc-300 transition-colors hover:border-[#ff1a1a]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+              >
+                {sfxEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5 text-[#ff3b3b]" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+                )}
+              </button>
+            </div>
 
-            <motion.p
-              {...fadeUp(0.24)}
-              className="mx-auto mt-2.5 max-w-md font-pixel text-xs tracking-[0.16em] text-zinc-400 sm:mt-3 sm:text-sm"
-            >
-              NOID // ORBITAL LAUNCH IMMINENT
-            </motion.p>
-          </div>
-
-          {/* Fixed Countdown within Screen 1 */}
-          <div className="mt-auto py-2 sm:py-3">
             <LaunchCountdown reducedMotion={reducedMotion} />
-          </div>
 
-          {/* Intentional Scroll Cue to Screen 2 */}
-          <div className="flex items-center justify-center pt-1">
             <button
               type="button"
-              onClick={onScrollToDetails}
-              className="group inline-flex cursor-pointer items-center gap-2 font-pixel text-[11px] tracking-[0.18em] text-zinc-400 transition-colors hover:text-[#ff4d4d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+              onClick={onGoToDetails}
+              className="group inline-flex cursor-pointer items-center gap-2 pt-0.5 font-pixel text-[11px] tracking-[0.18em] text-zinc-400 transition-colors hover:text-[#ff4d4d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
             >
-              <span>SCROLL TO ACCESS</span>
+              <span>SCROLL TO ENTER</span>
               <ArrowDown
                 className={`h-3.5 w-3.5 text-[#ff1a1a] transition-transform group-hover:translate-y-0.5 ${
                   reducedMotion ? '' : 'animate-bounce'

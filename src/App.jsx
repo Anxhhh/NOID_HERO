@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import HeroScreen from './components/HeroScreen';
 import DetailsScreen from './components/DetailsScreen';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -22,10 +23,13 @@ function loadHiScore() {
 export default function App() {
   const { isMobile } = useViewport();
   const reducedMotion = useReducedMotion();
-  const scrollContainerRef = useRef(null);
   const emailInputRef = useRef(null);
+  const window1Ref = useRef(null);
+  const window2Ref = useRef(null);
   const [burstSignal, setBurstSignal] = useState(0);
-  const [activeScreen, setActiveScreen] = useState(0); // 0 = Hero, 1 = Details
+  const [activeWindow, setActiveWindow] = useState(0); // 0 = Screen 1, 1 = Screen 2
+  const lastTransitionRef = useRef(0);
+  const touchStartRef = useRef({ x: 0, y: 0 });
 
   const [gameMode, setGameMode] = useState('idle'); // 'idle' | 'playing' | 'gameover'
   const [gameSessionId, setGameSessionId] = useState(0);
@@ -41,42 +45,86 @@ export default function App() {
   });
   const [lastRunStats, setLastRunStats] = useState({ score: 0, wave: 1 });
 
-  const scrollToScreen = useCallback(
-    (screenIndex) => {
-      const container = scrollContainerRef.current;
-      if (!container) return;
-      const top = screenIndex * container.clientHeight;
-      container.scrollTo({
-        top,
-        behavior: reducedMotion ? 'auto' : 'smooth',
+  const switchWindow = useCallback(
+    (nextWindow) => {
+      if (gameMode !== 'idle') return;
+      const now = Date.now();
+      if (now - lastTransitionRef.current < 420) return;
+      lastTransitionRef.current = now;
+      setActiveWindow((prev) => {
+        if (prev === nextWindow) return prev;
+        setBurstSignal((b) => b + 1);
+        return nextWindow;
       });
     },
-    [reducedMotion]
+    [gameMode]
   );
 
-  // Track active screen index cleanly
+  // Wheel, touch swipe, and keyboard single-window parallax controls (zero native scroll)
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return undefined;
+    if (gameMode !== 'idle') return undefined;
 
-    const onScroll = () => {
-      const h = Math.max(container.clientHeight, 1);
-      const next = container.scrollTop >= h * 0.5 ? 1 : 0;
-      setActiveScreen(next);
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) < 16) return;
+      if (e.deltaY > 0 && activeWindow === 0) {
+        switchWindow(1);
+      } else if (e.deltaY < 0 && activeWindow === 1) {
+        switchWindow(0);
+      }
     };
 
-    container.addEventListener('scroll', onScroll, { passive: true });
-    return () => container.removeEventListener('scroll', onScroll);
-  }, []);
+    const onTouchStart = (e) => {
+      const t = e.touches?.[0];
+      if (!t) return;
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
+    };
+
+    const onTouchEnd = (e) => {
+      const t = e.changedTouches?.[0];
+      if (!t) return;
+      const dy = touchStartRef.current.y - t.clientY;
+      const dx = touchStartRef.current.x - t.clientX;
+      if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
+        if (dy > 0 && activeWindow === 0) {
+          switchWindow(1);
+        } else if (dy < 0 && activeWindow === 1) {
+          switchWindow(0);
+        }
+      }
+    };
+
+    const onKeyDown = (e) => {
+      if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
+      if ((e.key === 'ArrowDown' || e.key === 'PageDown') && activeWindow === 0) {
+        e.preventDefault();
+        switchWindow(1);
+      } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && activeWindow === 1) {
+        e.preventDefault();
+        switchWindow(0);
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeWindow, gameMode, switchWindow]);
 
   const handleStartGame = useCallback(() => {
-    scrollToScreen(0);
+    setActiveWindow(0);
     retroSfx.setEnabled(sfxEnabled);
     retroSfx.playStart();
     setGameSessionId((id) => id + 1);
     setGameMode('playing');
     setBurstSignal((prev) => prev + 1);
-  }, [sfxEnabled, scrollToScreen]);
+  }, [sfxEnabled]);
 
   const handleExitGame = useCallback(() => {
     setGameMode('idle');
@@ -138,11 +186,19 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [gameMode, handleExitGame]);
 
-  const isScrollLocked = gameMode !== 'idle';
+  // Sync native inert state reliably on window transitions
+  useEffect(() => {
+    if (window1Ref.current) window1Ref.current.inert = activeWindow !== 0;
+    if (window2Ref.current) window2Ref.current.inert = activeWindow !== 1;
+  }, [activeWindow]);
+
+  const parallaxTransition = reducedMotion
+    ? { duration: 0.01 }
+    : { duration: 0.72, ease: [0.22, 1, 0.36, 1] };
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050505] text-[#f5f5f5]">
-      {/* Fixed interactive Three.js universe keeping the 3D NOID logo visible across both screens */}
+      {/* Fixed interactive Three.js cosmic universe + persistent 3D NOID logo */}
       <Suspense fallback={<div aria-hidden="true" className="fixed inset-0 bg-[#050505]" />}>
         <NoidUniverseCanvas
           isMobile={isMobile}
@@ -150,7 +206,7 @@ export default function App() {
           burstSignal={burstSignal}
           gameMode={gameMode}
           gameSessionId={gameSessionId}
-          scrollContainerRef={scrollContainerRef}
+          activeWindow={activeWindow}
           onHudUpdate={handleHudUpdate}
           onGameOver={handleGameOver}
         />
@@ -163,27 +219,27 @@ export default function App() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_50%_24%,rgba(255,26,26,0.09),transparent_48%),radial-gradient(ellipse_85%_34%_at_50%_108%,rgba(255,26,26,0.22),transparent_68%),radial-gradient(circle_at_50%_50%,transparent_55%,rgba(5,5,5,0.82)_100%)]"
+        className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_50%_42%,rgba(255,26,26,0.09),transparent_50%),radial-gradient(ellipse_85%_34%_at_50%_108%,rgba(255,26,26,0.22),transparent_68%),radial-gradient(circle_at_50%_50%,transparent_55%,rgba(5,5,5,0.82)_100%)]"
       />
 
-      {/* Minimal 2-screen scroll progress indicator */}
-      {!isScrollLocked ? (
+      {/* Minimal 2-window parallax rail indicator */}
+      {gameMode === 'idle' ? (
         <div
-          aria-label="Screen navigation"
+          aria-label="Window navigation"
           className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2.5 sm:flex lg:right-5"
         >
           {[
-            { idx: 0, label: 'Screen 1: Hero & Countdown' },
-            { idx: 1, label: 'Screen 2: Details & Waitlist' },
+            { idx: 0, label: 'Window 1: NOID Emblem & Countdown' },
+            { idx: 1, label: 'Window 2: Access & Waitlist' },
           ].map((dot) => (
             <button
               key={dot.idx}
               type="button"
-              onClick={() => scrollToScreen(dot.idx)}
+              onClick={() => switchWindow(dot.idx)}
               aria-label={dot.label}
-              aria-current={activeScreen === dot.idx ? 'step' : undefined}
+              aria-current={activeWindow === dot.idx ? 'step' : undefined}
               className={`h-2 w-2 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a] ${
-                activeScreen === dot.idx
+                activeWindow === dot.idx
                   ? 'scale-125 bg-[#ff1a1a] shadow-[0_0_10px_rgba(255,26,26,0.8)]'
                   : 'bg-white/25 hover:bg-white/60'
               }`}
@@ -192,34 +248,57 @@ export default function App() {
         </div>
       ) : null}
 
-      {/* Controlled Two-Screen Scroll-Snap Experience */}
-      <main
-        ref={scrollContainerRef}
-        className={`relative z-10 h-[100dvh] w-full overflow-x-hidden ${
-          isScrollLocked
-            ? 'overflow-y-hidden'
-            : 'snap-y snap-mandatory overflow-y-auto scroll-smooth'
-        }`}
-      >
-        <HeroScreen
-          reducedMotion={reducedMotion}
-          gameMode={gameMode}
-          hudStats={hudStats}
-          hiScore={hiScore}
-          lastRunStats={lastRunStats}
-          sfxEnabled={sfxEnabled}
-          onToggleSfx={handleToggleSfx}
-          onStartGame={handleStartGame}
-          onExitGame={handleExitGame}
-          onScrollToDetails={() => scrollToScreen(1)}
-        />
+      {/* Single-Window Dual-Layer Parallax Stage (Zero old-school scrollbar) */}
+      <main className="relative z-10 h-[100dvh] w-full overflow-hidden">
+        {/* Window 1: Centered Logo Space + Game + Countdown (Zero hero paragraph text) */}
+        <motion.div
+          ref={window1Ref}
+          aria-hidden={activeWindow !== 0}
+          animate={
+            activeWindow === 0
+              ? { opacity: 1, y: 0, scale: 1 }
+              : { opacity: 0, y: -96, scale: 0.94 }
+          }
+          transition={parallaxTransition}
+          className={`absolute inset-0 ${
+            activeWindow === 0 ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <HeroScreen
+            reducedMotion={reducedMotion}
+            gameMode={gameMode}
+            hudStats={hudStats}
+            hiScore={hiScore}
+            lastRunStats={lastRunStats}
+            sfxEnabled={sfxEnabled}
+            onToggleSfx={handleToggleSfx}
+            onStartGame={handleStartGame}
+            onExitGame={handleExitGame}
+            onGoToDetails={() => switchWindow(1)}
+          />
+        </motion.div>
 
-        <DetailsScreen
-          inputRef={emailInputRef}
-          onSuccessBurst={handlePulse}
-          reducedMotion={reducedMotion}
-          onScrollToTop={() => scrollToScreen(0)}
-        />
+        {/* Window 2: Persistent Top Logo + Countdown + Job Title & Email Waitlist */}
+        <motion.div
+          ref={window2Ref}
+          aria-hidden={activeWindow !== 1}
+          animate={
+            activeWindow === 1
+              ? { opacity: 1, y: 0, scale: 1 }
+              : { opacity: 0, y: 96, scale: 1.04 }
+          }
+          transition={parallaxTransition}
+          className={`absolute inset-0 ${
+            activeWindow === 1 ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <DetailsScreen
+            inputRef={emailInputRef}
+            onSuccessBurst={handlePulse}
+            reducedMotion={reducedMotion}
+            onBackToHero={() => switchWindow(0)}
+          />
+        </motion.div>
       </main>
     </div>
   );
