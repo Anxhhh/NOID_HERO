@@ -110,6 +110,7 @@ const PIXEL_BAND_FRAGMENT_SHADER = /* glsl */ `
 
 export default function CosmicField({
   pointerRef,
+  scrollRef,
   isMobile,
   reducedMotion,
   burstSignal = 0,
@@ -302,6 +303,7 @@ export default function CosmicField({
       : centerY;
 
     if (starsRef.current && !reducedMotion) {
+      const s = scrollRef?.current ?? 0;
       starsRef.current.position.x = THREE.MathUtils.lerp(
         starsRef.current.position.x,
         -px * 0.8,
@@ -309,7 +311,7 @@ export default function CosmicField({
       );
       starsRef.current.position.y = THREE.MathUtils.lerp(
         starsRef.current.position.y,
-        -py * 0.6,
+        -py * 0.6 + s * 0.9,
         0.05
       );
       starsRef.current.rotation.z = elapsed * 0.014;

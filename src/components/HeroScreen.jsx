@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Gamepad2, RotateCcw } from 'lucide-react';
-import WaitlistForm from './WaitlistForm';
+import { ArrowDown, Gamepad2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import LaunchCountdown from './LaunchCountdown';
 
 function HudCrosshairMarker({ className = '' }) {
@@ -14,38 +13,17 @@ function HudCrosshairMarker({ className = '' }) {
   );
 }
 
-function NoidCornerPixelCluster() {
-  return (
-    <svg
-      width="42"
-      height="16"
-      viewBox="0 0 42 16"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0 opacity-95"
-    >
-      <circle cx="3" cy="4" r="1.8" fill="#ff1a1a" />
-      <circle cx="10.5" cy="4" r="1.8" fill="#ff1a1a" />
-      <circle cx="18" cy="4" r="1.8" fill="#ff1a1a" />
-      <circle cx="25.5" cy="4" r="1.8" fill="#ff1a1a" />
-      <circle cx="33" cy="4" r="1.8" fill="#ff1a1a" />
-      <circle cx="25.5" cy="11.5" r="1.8" fill="#ff1a1a" />
-      <circle cx="33" cy="11.5" r="1.8" fill="#ff1a1a" />
-    </svg>
-  );
-}
-
-export default function HeroSection({
-  inputRef,
-  onSuccessBurst,
+export default function HeroScreen({
   reducedMotion,
   gameMode,
   hudStats,
   hiScore,
   lastRunStats,
+  sfxEnabled,
+  onToggleSfx,
   onStartGame,
   onExitGame,
-  onWaitlistClick,
+  onScrollToDetails,
 }) {
   const isPlaying = gameMode === 'playing';
   const isGameOver = gameMode === 'gameover';
@@ -61,14 +39,14 @@ export default function HeroSection({
 
   return (
     <section
-      id="top"
-      aria-labelledby="hero-heading"
-      className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-4 pb-3 pt-15 sm:px-6 sm:pb-4 sm:pt-18 md:px-14 lg:px-16"
+      id="screen-hero"
+      aria-labelledby="hero-screen-heading"
+      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl shrink-0 snap-start snap-always flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
     >
       {/* Subtle left/right HUD crosshair rails */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-18 left-4 top-32 hidden flex-col justify-between md:flex lg:left-6"
+        className="pointer-events-none absolute bottom-16 left-4 top-24 hidden flex-col justify-between md:flex lg:left-6"
       >
         <HudCrosshairMarker />
         <HudCrosshairMarker />
@@ -76,19 +54,19 @@ export default function HeroSection({
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-18 right-4 top-32 hidden flex-col justify-between md:flex lg:right-6"
+        className="pointer-events-none absolute bottom-16 right-4 top-24 hidden flex-col justify-between md:flex lg:right-6"
       >
         <HudCrosshairMarker />
         <HudCrosshairMarker />
         <HudCrosshairMarker />
       </div>
 
-      {/* Top HUD Status / Live Arcade Scoreboard */}
+      {/* Minimal Top Status Bar (No navigation header) */}
       {isPlaying ? (
         <div
           role="status"
           aria-live="polite"
-          className="grid grid-cols-2 items-center gap-2 border border-[#ff1a1a]/50 bg-[#080808]/88 px-3 py-2 font-pixel text-xs tracking-[0.12em] backdrop-blur-sm sm:grid-cols-4 sm:px-4"
+          className="grid grid-cols-2 items-center gap-2 border border-[#ff1a1a]/50 bg-[#080808]/88 px-3 py-2 font-pixel text-xs tracking-[0.12em] backdrop-blur-sm sm:grid-cols-5 sm:px-4"
         >
           <div className="flex items-center gap-2 text-white">
             <span className="text-zinc-400">SCORE</span>
@@ -117,7 +95,7 @@ export default function HeroSection({
             <span>{hudStats.remaining}/185</span>
           </div>
 
-          <div className="flex items-center justify-end gap-2 text-white">
+          <div className="flex items-center justify-end gap-2 text-white sm:justify-center">
             <span className="text-zinc-400">SHIELD</span>
             <span className="inline-flex gap-1" aria-label={`${hudStats.lives} shields remaining`}>
               {[0, 1, 2].map((idx) => (
@@ -129,6 +107,29 @@ export default function HeroSection({
                 />
               ))}
             </span>
+          </div>
+
+          <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-1">
+            <button
+              type="button"
+              onClick={onToggleSfx}
+              aria-label={sfxEnabled ? 'Mute 8-bit arcade sound effects' : 'Enable 8-bit arcade sound effects'}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-white/15 bg-white/[0.04] text-zinc-300 hover:border-[#ff1a1a]/60 hover:text-white"
+            >
+              {sfxEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#ff3b3b]" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onExitGame}
+              className="inline-flex h-7 cursor-pointer items-center gap-1 border border-white/25 bg-white/[0.06] px-2.5 font-pixel text-[11px] tracking-[0.12em] text-white transition-colors hover:border-[#ff1a1a] hover:bg-[#ff1a1a]"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+              <span>EXIT</span>
+            </button>
           </div>
         </div>
       ) : (
@@ -153,9 +154,9 @@ export default function HeroSection({
         </div>
       )}
 
-      {/* Main Content Area: Arcade Arena OR Waitlist Hero */}
+      {/* Main Content Area: Active Game OR Screen 1 Hero */}
       {isPlaying ? (
-        <div className="flex flex-1 flex-col items-center justify-end pb-4 text-center">
+        <div className="flex flex-1 flex-col items-center justify-end pb-3 text-center">
           <p className="pointer-events-none border border-white/15 bg-[#050505]/75 px-3 py-1 font-pixel text-[10px] tracking-[0.16em] text-zinc-400 backdrop-blur-sm sm:text-xs">
             <span className="hidden sm:inline">
               MOVE CURSOR OR ← → TO STEER · CLICK / SPACE RAPID FIRE · ESC TO EXIT
@@ -172,7 +173,7 @@ export default function HeroSection({
               MISSION OVER // NOID-80
             </p>
             <h1
-              id="hero-heading"
+              id="hero-screen-heading"
               className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl"
             >
               SCORE {String(lastRunStats.score).padStart(6, '0')}
@@ -196,24 +197,15 @@ export default function HeroSection({
                 onClick={onExitGame}
                 className="inline-flex min-h-[42px] cursor-pointer items-center justify-center border border-white/20 bg-white/[0.04] px-5 py-2 font-pixel text-xs tracking-[0.14em] text-zinc-200 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
               >
-                BACK TO WAITLIST
+                BACK TO SCREEN 1
               </button>
             </div>
-          </div>
-
-          <div className="mt-4 w-full">
-            <WaitlistForm
-              inputRef={inputRef}
-              onSuccessBurst={onSuccessBurst}
-              reducedMotion={reducedMotion}
-              idSuffix="gameover"
-            />
           </div>
         </div>
       ) : (
         <>
-          {/* Interactive Cosmic Stage over the floating 185-dot NOID constellation */}
-          <div className="relative flex h-[20dvh] min-h-[125px] max-h-[195px] w-full items-end justify-center sm:h-[22dvh] sm:min-h-[145px] sm:max-h-[215px]">
+          {/* Prominent cosmic stage reserved for the persistent 3D NOID logo */}
+          <div className="relative flex h-[34dvh] min-h-[195px] max-h-[305px] w-full items-end justify-center gap-2 sm:h-[36dvh] sm:min-h-[235px] sm:max-h-[330px]">
             <button
               type="button"
               onClick={onStartGame}
@@ -222,82 +214,65 @@ export default function HeroSection({
               <Gamepad2 className="h-3.5 w-3.5 text-[#ff3b3b] group-hover:text-white" aria-hidden="true" />
               <span>▶ PLAY NOID-80 // BLAST THE LOGO</span>
             </button>
+
+            <button
+              type="button"
+              onClick={onToggleSfx}
+              aria-label={sfxEnabled ? 'Mute 8-bit arcade sound effects' : 'Enable 8-bit arcade sound effects'}
+              title={sfxEnabled ? 'SFX: ON' : 'SFX: OFF'}
+              className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center border border-white/15 bg-[#080808]/88 text-zinc-300 transition-colors hover:border-[#ff1a1a]/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+            >
+              {sfxEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#ff3b3b]" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
-          {/* Primary Hero Copy & Waitlist Input */}
-          <div className="mx-auto mt-1.5 w-full max-w-3xl text-center sm:mt-2">
+          {/* Screen 1 Hero Statement (No job title or email revealed on Screen 1) */}
+          <div className="mx-auto mt-3 w-full max-w-3xl text-center sm:mt-4">
             <motion.h1
-              id="hero-heading"
+              id="hero-screen-heading"
               {...fadeUp(0.16)}
-              className="noid-glitch-hover font-display text-[2rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
+              className="noid-glitch-hover font-display text-[2.05rem] font-bold leading-[1.04] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.55rem]"
             >
-              You are not your
+              Built for people who
               <br />
-              job title.
+              never fit in one.
             </motion.h1>
 
             <motion.p
               {...fadeUp(0.24)}
-              className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-300 sm:mt-2.5 sm:text-base"
+              className="mx-auto mt-2.5 max-w-md font-pixel text-xs tracking-[0.16em] text-zinc-400 sm:mt-3 sm:text-sm"
             >
-              We’re building something for people who never fit in one.
+              NOID // ORBITAL LAUNCH IMMINENT
             </motion.p>
-
-            <motion.div {...fadeUp(0.32)} className="mt-3.5 sm:mt-4">
-              <WaitlistForm
-                inputRef={inputRef}
-                onSuccessBurst={onSuccessBurst}
-                reducedMotion={reducedMotion}
-                idSuffix="hero"
-              />
-              <p className="mt-2 font-pixel text-xs tracking-[0.14em] text-zinc-400">
-                WAITLIST GETS IN FIRST.
-              </p>
-            </motion.div>
           </div>
 
-          {/* Visible Orbital Launch Countdown (only in standby, removed during gameplay) */}
-          <div className="mt-auto py-1.5 sm:py-2">
+          {/* Fixed Countdown within Screen 1 */}
+          <div className="mt-auto py-2 sm:py-3">
             <LaunchCountdown reducedMotion={reducedMotion} />
+          </div>
+
+          {/* Intentional Scroll Cue to Screen 2 */}
+          <div className="flex items-center justify-center pt-1">
+            <button
+              type="button"
+              onClick={onScrollToDetails}
+              className="group inline-flex cursor-pointer items-center gap-2 font-pixel text-[11px] tracking-[0.18em] text-zinc-400 transition-colors hover:text-[#ff4d4d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+            >
+              <span>SCROLL TO ACCESS</span>
+              <ArrowDown
+                className={`h-3.5 w-3.5 text-[#ff1a1a] transition-transform group-hover:translate-y-0.5 ${
+                  reducedMotion ? '' : 'animate-bounce'
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </>
       )}
-
-      {/* Bottom single-page HUD frame footer with wearenoid.com/index link */}
-      <motion.footer
-        {...fadeUp(0.4)}
-        className={`${isPlaying || isGameOver ? 'mt-auto' : ''} flex w-full items-center justify-between gap-3 border-t border-white/10 pt-3`}
-      >
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <HudCrosshairMarker />
-          {isPlaying ? (
-            <button
-              type="button"
-              onClick={onWaitlistClick}
-              className="cursor-pointer truncate font-pixel text-[11px] tracking-[0.13em] text-[#ff4d4d] underline-offset-4 hover:underline"
-            >
-              JOIN WAITLIST EARLY →
-            </button>
-          ) : (
-            <a
-              href="https://wearenoid.com/index"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 truncate font-pixel text-[11px] tracking-[0.13em] text-[#ff3b3b] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
-            >
-              <span>WEARENOID.COM/INDEX</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="hidden font-pixel text-[11px] tracking-[0.14em] text-zinc-500 sm:inline">
-            GET ACCESS BEFORE PUBLIC ORBIT.
-          </span>
-          <NoidCornerPixelCluster />
-        </div>
-      </motion.footer>
     </section>
   );
 }

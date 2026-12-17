@@ -36,7 +36,7 @@ function hasWebGLSupport() {
   }
 }
 
-function CameraRig({ pointerRef, isMobile, reducedMotion, gameMode }) {
+function CameraRig({ pointerRef, scrollRef, isMobile, reducedMotion, gameMode }) {
   useFrame((state) => {
     const cam = state.camera;
     const baseZ = isMobile ? 7.6 : 6.4;
@@ -48,12 +48,13 @@ function CameraRig({ pointerRef, isMobile, reducedMotion, gameMode }) {
       return;
     }
 
+    const s = scrollRef.current;
     const targetX = pointerRef.current.x * 0.45;
-    const targetY = pointerRef.current.y * 0.3;
+    const targetY = pointerRef.current.y * 0.28 - s * 0.22;
     cam.position.x = THREE.MathUtils.lerp(cam.position.x, targetX, 0.055);
     cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetY, 0.055);
-    cam.position.z = THREE.MathUtils.lerp(cam.position.z, baseZ, 0.055);
-    cam.lookAt(0, 0, 0);
+    cam.position.z = THREE.MathUtils.lerp(cam.position.z, baseZ + s * 0.25, 0.055);
+    cam.lookAt(0, -s * 0.08, 0);
   });
   return null;
 }
@@ -64,11 +65,32 @@ export default function NoidUniverseCanvas({
   burstSignal = 0,
   gameMode = 'idle',
   gameSessionId = 0,
+  scrollContainerRef,
   onHudUpdate,
   onGameOver,
 }) {
   const [webglReady, setWebglReady] = useState(() => hasWebGLSupport());
   const pointerRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, active: false });
+  const scrollRef = useRef(0);
+
+  useEffect(() => {
+    const container = scrollContainerRef?.current;
+    if (!container) return undefined;
+
+    const updateScroll = () => {
+      const h = Math.max(container.clientHeight, 1);
+      scrollRef.current = THREE.MathUtils.clamp(container.scrollTop / h, 0, 1);
+    };
+
+    updateScroll();
+    container.addEventListener('scroll', updateScroll, { passive: true });
+    window.addEventListener('resize', updateScroll, { passive: true });
+
+    return () => {
+      container.removeEventListener('scroll', updateScroll);
+      window.removeEventListener('resize', updateScroll);
+    };
+  }, [scrollContainerRef]);
 
   useEffect(() => {
     if (reducedMotion && gameMode !== 'playing') return undefined;
@@ -139,7 +161,7 @@ export default function NoidUniverseCanvas({
           dpr={isMobile ? [1, 1.5] : [1, 2]}
           camera={{ position: [0, 0, isMobile ? 7.6 : 6.4], fov: 46, near: 0.1, far: 80 }}
           gl={{
-            antialias: true, // Smooth circular mini-dots & soft luminous halos
+            antialias: true,
             alpha: false,
             powerPreference: 'high-performance',
           }}
@@ -161,12 +183,14 @@ export default function NoidUniverseCanvas({
           <Suspense fallback={null}>
             <CameraRig
               pointerRef={pointerRef}
+              scrollRef={scrollRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               gameMode={gameMode}
             />
             <CosmicField
               pointerRef={pointerRef}
+              scrollRef={scrollRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               burstSignal={burstSignal}
@@ -174,6 +198,7 @@ export default function NoidUniverseCanvas({
             />
             <NoidArcadeArena
               pointerRef={pointerRef}
+              scrollRef={scrollRef}
               isMobile={isMobile}
               reducedMotion={reducedMotion}
               burstSignal={burstSignal}
