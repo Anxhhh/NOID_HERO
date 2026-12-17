@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-pixel: "Pixelify Sans", "JetBrains Mono", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-pitch: #050505;
+    --brand-red: #ff1a1a;
+    --brand-red-deep: #b80f14;
+    --brand-crimson: #3a0407;
+  }
+
+  html,
+  body {
+    background-color: #050505;
+    color: #f5f5f5;
+    overflow-x: hidden;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Chunky 80s CRT / Arcade scanline overlay */
+.noid-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Crisp 8-bit stepped pixel border helper */
+.noid-pixel-box {
+  box-shadow:
+    0 -2px 0 0 rgba(255, 26, 26, 0.55),
+    0 2px 0 0 rgba(255, 26, 26, 0.55),
+    -2px 0 0 0 rgba(255, 26, 26, 0.55),
+    2px 0 0 0 rgba(255, 26, 26, 0.55);
+}
+
+/* Pixelated subtle background grid */
+.noid-pixel-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 26, 26, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 26, 26, 0.045) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@keyframes noid-glitch-shift {
+  0%, 90%, 100% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+  }
+  92% {
+    transform: translate3d(-2px, 0, 0);
+    text-shadow: 2px 0 #ff1a1a, -2px 0 rgba(255, 255, 255, 0.45);
+  }
+  95% {
+    transform: translate3d(2px, -1px, 0);
+    text-shadow: -2px 0 #ff1a1a;
+  }
+  98% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+  }
+}
+
+.noid-glitch-hover:hover {
+  animation: noid-glitch-shift 0.45s steps(2, end);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noid-glitch-hover:hover {
+    animation: none;
+  }
+}
