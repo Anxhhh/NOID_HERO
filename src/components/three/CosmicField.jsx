@@ -19,10 +19,10 @@ const STAR_VERTEX_SHADER = /* glsl */ `
     if (uReducedMotion < 0.5) {
       pos.z += uBurst * 1.25;
     }
-    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     float twinkle = uReducedMotion > 0.5
       ? 0.82
-      : 0.48 + 0.52 * sin(uTime * 1.8 + aPhase);
+      : 0.46 + 0.54 * sin(uTime * 1.8 + aPhase);
     vAlpha = twinkle;
     gl_PointSize = aSize * uPixelRatio * (18.0 / max(1.0, -mvPosition.z));
     gl_Position = projectionMatrix * mvPosition;
@@ -92,7 +92,6 @@ const PIXEL_BAND_FRAGMENT_SHADER = /* glsl */ `
   varying float vAlpha;
 
   void main() {
-    // Luminous circular mini-dot cell
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     float dotShape = (1.0 - smoothstep(0.32, 0.55, d)) + exp(-d * 3.4) * 0.45;
@@ -108,6 +107,31 @@ const PIXEL_BAND_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const PLANET_RIM_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const PLANET_RIM_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uPulse;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  void main() {
+    float fresnel = pow(1.0 - clamp(dot(vNormal, vViewDir), 0.0, 1.0), 3.2);
+    vec3 rimCol = mix(vec3(0.55, 0.03, 0.05), vec3(1.0, 0.18, 0.14), fresnel);
+    float alpha = fresnel * (0.42 + uPulse * 0.16);
+    gl_FragColor = vec4(rimCol, alpha);
+  }
+`;
+
 export default function CosmicField({
   pointerRef,
   scrollRef,
@@ -119,14 +143,20 @@ export default function CosmicField({
   const starsRef = useRef(null);
   const bandRef = useRef(null);
   const orbitRingRef = useRef(null);
+  const planetGroupRef = useRef(null);
+  const planetWireRef = useRef(null);
+  const planetPointsRef = useRef(null);
+  const planetRing1Ref = useRef(null);
+  const planetRing2Ref = useRef(null);
   const fragmentsRef = useRef(null);
+  const meteorRef = useRef(null);
   const burstRef = useRef(0);
   const lastBurstRef = useRef(0);
   const { viewport } = useThree();
 
   const centerY = viewport.height * (isMobile ? 0.285 : 0.27);
-  const starCount = isMobile ? 620 : 1500;
-  const fragmentCount = isMobile ? 12 : 22;
+  const starCount = isMobile ? 650 : 1550;
+  const fragmentCount = isMobile ? 10 : 20;
 
   const starGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
@@ -239,7 +269,7 @@ export default function CosmicField({
     });
   }, [reducedMotion, centerY]);
 
-  // Subtle retro orbital trajectory ring around the NOID universe
+  // Subtle orbital trajectory ring around the NOID logo
   const orbitGeo = useMemo(() => {
     const pts = [];
     const segs = 96;
@@ -251,6 +281,66 @@ export default function CosmicField({
     }
     return new THREE.BufferGeometry().setFromPoints(pts);
   }, [isMobile]);
+
+  // Dotted latitude/longitude surface particles on the rotating universe globe
+  const planetDotsGeo = useMemo(() => {
+    const pts = [];
+    const latSteps = isMobile ? 16 : 22;
+    const lonSteps = isMobile ? 28 : 42;
+    const radius = 3.44;
+    for (let lat = 1; lat < latSteps; lat++) {
+      const phi = (lat / latSteps) * Math.PI;
+      for (let lon = 0; lon < lonSteps; lon++) {
+        const theta = (lon / lonSteps) * Math.PI * 2;
+        pts.push(
+          radius * Math.sin(phi) * Math.cos(theta),
+          radius * Math.cos(phi),
+          radius * Math.sin(phi) * Math.sin(theta)
+        );
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return geo;
+  }, [isMobile]);
+
+  const planetRimMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uPulse: { value: 0 },
+        },
+        vertexShader: PLANET_RIM_VERTEX_SHADER,
+        fragmentShader: PLANET_RIM_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    []
+  );
+
+  // Two concentric tilted planetary ring paths
+  const ring1Geo = useMemo(() => {
+    const pts = [];
+    const segs = 128;
+    const r = 4.55;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+    }
+    return new THREE.BufferGeometry().setFromPoints(pts);
+  }, []);
+
+  const ring2Geo = useMemo(() => {
+    const pts = [];
+    const segs = 128;
+    const r = 5.25;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+    }
+    return new THREE.BufferGeometry().setFromPoints(pts);
+  }, []);
 
   const fragments = useMemo(() => {
     return Array.from({ length: fragmentCount }, (_, i) => ({
@@ -274,8 +364,22 @@ export default function CosmicField({
       bandGeo.dispose();
       bandMat.dispose();
       orbitGeo.dispose();
+      planetDotsGeo.dispose();
+      planetRimMat.dispose();
+      ring1Geo.dispose();
+      ring2Geo.dispose();
     };
-  }, [starGeo, starMat, bandGeo, bandMat, orbitGeo]);
+  }, [
+    starGeo,
+    starMat,
+    bandGeo,
+    bandMat,
+    orbitGeo,
+    planetDotsGeo,
+    planetRimMat,
+    ring1Geo,
+    ring2Geo,
+  ]);
 
   const speedMult = gameMode === 'playing' ? 1.85 : 1.0;
 
@@ -283,6 +387,7 @@ export default function CosmicField({
     const elapsed = state.clock.getElapsedTime();
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
+    const p = scrollRef?.current ?? 0;
 
     if (burstSignal !== lastBurstRef.current) {
       lastBurstRef.current = burstSignal;
@@ -298,7 +403,6 @@ export default function CosmicField({
     bandMat.uniforms.uPointer.value.set(px, py);
     bandMat.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
     bandMat.uniforms.uBurst.value = burstRef.current;
-    const p = scrollRef?.current ?? 0;
     bandMat.uniforms.uCenterY.value =
       gameMode === 'playing'
         ? viewport.height * (isMobile ? 0.14 : 0.13)
@@ -308,6 +412,9 @@ export default function CosmicField({
             isMobile ? 0.365 : 0.345,
             p
           );
+
+    planetRimMat.uniforms.uPulse.value =
+      (reducedMotion ? 0 : 0.5 + 0.5 * Math.sin(elapsed * 1.4)) + burstRef.current * 0.6;
 
     if (starsRef.current && !reducedMotion) {
       starsRef.current.position.x = THREE.MathUtils.lerp(
@@ -337,6 +444,74 @@ export default function CosmicField({
       orbitRingRef.current.rotation.z = -0.14 + Math.sin(elapsed * 0.35) * 0.03;
     }
 
+    // Living, rotating 3D crimson universe globe with smooth parallax across Screen 1 -> Screen 2
+    if (planetGroupRef.current) {
+      const targetPlanetY =
+        gameMode === 'playing'
+          ? -viewport.height * 1.08
+          : THREE.MathUtils.lerp(
+              -viewport.height * (isMobile ? 0.66 : 0.62),
+              -viewport.height * (isMobile ? 0.18 : 0.16),
+              p
+            );
+      const targetPlanetZ = THREE.MathUtils.lerp(-8.8, -10.4, p);
+      const targetPlanetScale =
+        (isMobile ? 1.05 : 1.55) * THREE.MathUtils.lerp(1.0, 1.18, p);
+
+      planetGroupRef.current.position.y = THREE.MathUtils.lerp(
+        planetGroupRef.current.position.y,
+        targetPlanetY - (reducedMotion ? 0 : py * 0.25),
+        0.065
+      );
+      planetGroupRef.current.position.x = THREE.MathUtils.lerp(
+        planetGroupRef.current.position.x,
+        reducedMotion ? 0 : -px * 0.35,
+        0.055
+      );
+      planetGroupRef.current.position.z = THREE.MathUtils.lerp(
+        planetGroupRef.current.position.z,
+        targetPlanetZ,
+        0.06
+      );
+      planetGroupRef.current.scale.setScalar(
+        THREE.MathUtils.lerp(planetGroupRef.current.scale.x, targetPlanetScale, 0.06)
+      );
+
+      if (!reducedMotion) {
+        // Continuous axial rotation giving real universe motion
+        const spin = elapsed * 0.11 + p * 0.65;
+        if (planetWireRef.current) planetWireRef.current.rotation.y = spin;
+        if (planetPointsRef.current) planetPointsRef.current.rotation.y = spin;
+        if (planetRing1Ref.current) {
+          planetRing1Ref.current.rotation.y = -elapsed * 0.16;
+        }
+        if (planetRing2Ref.current) {
+          planetRing2Ref.current.rotation.y = elapsed * 0.11;
+        }
+      }
+    }
+
+    // Periodic faint cosmic shooting star streak
+    if (meteorRef.current) {
+      if (reducedMotion || gameMode === 'playing') {
+        meteorRef.current.visible = false;
+      } else {
+        const cycle = elapsed % 7.0;
+        if (cycle < 0.85) {
+          meteorRef.current.visible = true;
+          const t = cycle / 0.85;
+          meteorRef.current.position.set(
+            THREE.MathUtils.lerp(-7.5, 6.5, t),
+            THREE.MathUtils.lerp(3.8, 0.6, t),
+            -6.5
+          );
+          meteorRef.current.material.opacity = Math.sin(t * Math.PI) * 0.75;
+        } else {
+          meteorRef.current.visible = false;
+        }
+      }
+    }
+
     if (fragmentsRef.current && !reducedMotion) {
       fragmentsRef.current.children.forEach((child, idx) => {
         const meta = fragments[idx];
@@ -360,18 +535,53 @@ export default function CosmicField({
         ref={orbitRingRef}
         geometry={orbitGeo}
         position={[0, centerY, -1.6]}
+        visible={gameMode !== 'playing'}
       >
-        <lineBasicMaterial color="#ff1a1a" transparent opacity={0.18} />
+        <lineBasicMaterial color="#ff1a1a" transparent opacity={0.14} />
       </lineLoop>
 
-      {/* Distant glowing red planet horizon arc at the base of the spaceframe (Frame 170 homage) */}
-      <mesh position={[0, -viewport.height * 0.92, -9]} scale={isMobile ? 1.1 : 1.75}>
-        <sphereGeometry args={[3.4, 48, 32]} />
-        <meshBasicMaterial color="#2a0305" transparent opacity={0.65} />
-      </mesh>
-      <mesh position={[0, -viewport.height * 0.92, -9.05]} scale={isMobile ? 1.12 : 1.78}>
-        <sphereGeometry args={[3.4, 32, 20]} />
-        <meshBasicMaterial color="#ff1a1a" wireframe transparent opacity={0.07} />
+      {/* Rotating 3D Crimson Universe Globe + Geodesic Wireframe + Dotted Lattice + Rings */}
+      <group
+        ref={planetGroupRef}
+        position={[0, -viewport.height * 0.62, -8.8]}
+        rotation={[0.24, 0, -0.22]}
+        scale={isMobile ? 1.05 : 1.55}
+      >
+        {/* Solid dark crimson core occluding deep stars behind the globe */}
+        <mesh>
+          <sphereGeometry args={[3.38, 48, 36]} />
+          <meshBasicMaterial color="#120103" />
+        </mesh>
+
+        {/* Atmospheric Fresnel horizon rim glow */}
+        <mesh material={planetRimMat}>
+          <sphereGeometry args={[3.41, 48, 36]} />
+        </mesh>
+
+        {/* Rotating wireframe globe */}
+        <mesh ref={planetWireRef}>
+          <sphereGeometry args={[3.42, 32, 22]} />
+          <meshBasicMaterial color="#ff1a1a" wireframe transparent opacity={0.15} />
+        </mesh>
+
+        {/* Rotating surface mini-dot lattice on globe */}
+        <points ref={planetPointsRef} geometry={planetDotsGeo}>
+          <pointsMaterial color="#ff3b3b" size={0.045} transparent opacity={0.55} />
+        </points>
+
+        {/* Concentric rotating planetary orbital rings */}
+        <lineLoop ref={planetRing1Ref} geometry={ring1Geo} rotation={[0.14, 0, 0.08]}>
+          <lineBasicMaterial color="#ff1a1a" transparent opacity={0.22} />
+        </lineLoop>
+        <lineLoop ref={planetRing2Ref} geometry={ring2Geo} rotation={[-0.12, 0, -0.06]}>
+          <lineBasicMaterial color="#ffffff" transparent opacity={0.08} />
+        </lineLoop>
+      </group>
+
+      {/* Occasional cosmic shooting star */}
+      <mesh ref={meteorRef} visible={false} rotation={[0, 0, -0.24]}>
+        <planeGeometry args={[1.35, 0.025]} />
+        <meshBasicMaterial color="#ff6b6b" transparent opacity={0.6} />
       </mesh>
 
       <group ref={fragmentsRef}>

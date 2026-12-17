@@ -44,12 +44,12 @@ export default function DetailsScreen({
     <section
       id="screen-details"
       aria-labelledby="details-screen-heading"
-      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
+      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3.5 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
     >
       {/* Subtle left/right HUD crosshair rails matching Screen 1 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-16 left-4 top-24 hidden flex-col justify-between md:flex lg:left-6"
+        className="pointer-events-none absolute bottom-16 left-4 top-20 hidden flex-col justify-between md:flex lg:left-6"
       >
         <HudCrosshairMarker />
         <HudCrosshairMarker />
@@ -57,58 +57,46 @@ export default function DetailsScreen({
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-16 right-4 top-24 hidden flex-col justify-between md:flex lg:right-6"
+        className="pointer-events-none absolute bottom-16 right-4 top-20 hidden flex-col justify-between md:flex lg:right-6"
       >
         <HudCrosshairMarker />
         <HudCrosshairMarker />
         <HudCrosshairMarker />
       </div>
 
-      {/* Top micro status tags */}
-      <div className="flex w-full items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 border border-white/15 bg-[#121212]/80 px-2.5 py-1 font-pixel text-[11px] tracking-[0.12em] text-zinc-200 backdrop-blur-sm sm:px-3">
-          <span className="h-1.5 w-1.5 bg-[#ff1a1a]" aria-hidden="true" />
-          <span>ACCESS // WINDOW 02</span>
-        </span>
-
-        <span className="font-pixel text-[11px] tracking-[0.16em] text-[#ff4d4d]">
-          WAITLIST // OPEN
-        </span>
-      </div>
-
-      {/* Top cosmic spacer for the persistent docked 3D NOID logo */}
+      {/* Top cosmic stage framing the docked persistent 3D NOID logo */}
       <div
-        className="h-[15dvh] min-h-[88px] max-h-[145px] w-full shrink-0 sm:h-[18dvh] sm:min-h-[115px] sm:max-h-[165px]"
+        className="h-[18dvh] min-h-[108px] max-h-[168px] w-full shrink-0 sm:h-[21dvh] sm:min-h-[138px] sm:max-h-[195px]"
         aria-hidden="true"
       />
 
-      {/* Screen 2 Core Content: Countdown + Job Title + Email Waitlist */}
-      <div className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center text-center">
-        <div className="mb-3 w-full sm:mb-4">
+      {/* Refined Screen 2 Core Content over the rotating universe globe */}
+      <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center text-center">
+        <div className="mb-4 w-full sm:mb-5">
           <LaunchCountdown reducedMotion={reducedMotion} compact />
         </div>
 
         <h1
           id="details-screen-heading"
-          className="noid-glitch-hover font-display text-[1.9rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.4rem]"
+          className="noid-glitch-hover font-display text-[2rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.6rem]"
         >
           You are not your
           <br />
           job title.
         </h1>
 
-        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-300 sm:mt-3 sm:text-base">
+        <p className="mx-auto mt-2.5 max-w-md text-[13px] leading-relaxed text-zinc-300 sm:mt-3.5 sm:text-base">
           We’re building something for people who never fit in one.
         </p>
 
-        <div className="mt-3.5 w-full sm:mt-5">
+        <div className="mt-4 w-full sm:mt-6">
           <WaitlistForm
             inputRef={inputRef}
             onSuccessBurst={onSuccessBurst}
             reducedMotion={reducedMotion}
             idSuffix="details"
           />
-          <p className="mt-2 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 sm:text-xs">
+          <p className="mt-2.5 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 sm:text-xs">
             WAITLIST GETS IN FIRST.
           </p>
         </div>
