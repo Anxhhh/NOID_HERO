@@ -82,12 +82,12 @@ export default function DetailsScreen({
 
       {/* Top cosmic stage framing the docked persistent 3D NOID logo */}
       <div
-        className="h-[17dvh] min-h-[104px] max-h-[168px] w-full shrink-0 sm:h-[20dvh] sm:min-h-[130px] sm:max-h-[188px]"
+        className="h-[15dvh] min-h-[96px] max-h-[150px] w-full shrink-0 sm:h-[20dvh] sm:min-h-[130px] sm:max-h-[188px]"
         aria-hidden="true"
       />
 
-      {/* Professionally distributed Screen 2 content:
-          Mobile (<sm): Text (top) -> Email (mid) -> Clock (bottom)
+      {/* Screen 2 Editorial Layout:
+          Mobile (<sm): Large bold Text (top) -> Sleek inline Email (mid) -> Compact Clock (bottom)
           Desktop (sm+): Clock -> Text -> Email */}
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-between py-2 text-center sm:justify-center sm:gap-5 sm:py-1">
         <motion.div {...stagger(0.08)} className="order-3 w-full sm:order-1">
@@ -95,25 +95,16 @@ export default function DetailsScreen({
         </motion.div>
 
         <motion.div {...stagger(0.16)} className="order-1 flex flex-col items-center sm:order-2">
-          <div
-            aria-hidden="true"
-            className="mb-2 flex items-center gap-2 sm:mb-3"
-          >
-            <span className="h-px w-6 bg-white/15" />
-            <span className="h-1 w-1 bg-[#ff1a1a]" />
-            <span className="h-px w-6 bg-white/15" />
-          </div>
-
           <h1
             id="details-screen-heading"
-            className="noid-glitch-hover font-display text-[1.95rem] font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]"
+            className="noid-glitch-hover font-display text-[2.55rem] font-bold leading-[0.98] tracking-[-0.04em] text-white min-[390px]:text-[2.8rem] sm:text-5xl md:text-[3.6rem]"
           >
             You are not your
             <br />
             job title.
           </h1>
 
-          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-zinc-300 sm:mt-3 sm:text-base">
+          <p className="mx-auto mt-3 max-w-[310px] text-[15px] leading-[1.45] text-zinc-300 min-[390px]:max-w-sm min-[390px]:text-base sm:mt-3.5 sm:max-w-md">
             We’re building something for people who never fit in one.
           </p>
         </motion.div>
@@ -125,7 +116,7 @@ export default function DetailsScreen({
             reducedMotion={reducedMotion}
             idSuffix="details"
           />
-          <p className="mt-2 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 sm:text-xs">
+          <p className="mt-2.5 font-pixel text-xs tracking-[0.14em] text-zinc-400">
             WAITLIST GETS IN FIRST.
           </p>
         </motion.div>
