@@ -82,7 +82,7 @@ export default function DetailsScreen({
 
       {/* Top cosmic stage strictly reserved so the docked 3D NOID logo NEVER overlaps the headline */}
       <div
-        className="h-[20dvh] min-h-[132px] max-h-[175px] w-full shrink-0 sm:h-[21dvh] sm:min-h-[138px] sm:max-h-[190px]"
+        className="h-[21dvh] min-h-[140px] max-h-[178px] w-full shrink-0 sm:h-[21dvh] sm:min-h-[140px] sm:max-h-[190px]"
         aria-hidden="true"
       />
 
@@ -95,8 +95,13 @@ export default function DetailsScreen({
             ? undefined
             : 'translate3d(calc(var(--sx, 0) * 7px), calc(var(--sy, 0) * 4px), 0)',
         }}
-        className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-evenly py-1 text-center transition-transform duration-150 ease-out sm:justify-center sm:gap-5"
+        className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-evenly py-1 text-center transition-transform duration-150 ease-out sm:justify-center sm:gap-5"
       >
+        {/* Subtle dark radial text safe-zone scrim so headline copy stays razor-sharp */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-56 max-w-lg bg-[radial-gradient(ellipse_80%_65%_at_50%_45%,rgba(5,5,5,0.78)_0%,transparent_100%)] sm:top-1/2 sm:-translate-y-1/2"
+        />
         <motion.div {...stagger(0.08)} className="order-3 w-full sm:order-1">
           <LaunchCountdown reducedMotion={reducedMotion} compact />
         </motion.div>

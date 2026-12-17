@@ -49,6 +49,7 @@ const PIXEL_BAND_VERTEX_SHADER = /* glsl */ `
   uniform float uReducedMotion;
   uniform float uBurst;
   uniform float uCenterY;
+  uniform float uScrollProgress;
   varying float vEnergy;
   varying float vAlpha;
 
@@ -66,15 +67,18 @@ const PIXEL_BAND_VERTEX_SHADER = /* glsl */ `
     float cursorProximity = smoothstep(rippleRadius, 0.0, dist);
     float ringWave = smoothstep(0.55, 0.0, abs(dist - mod(uTime * 2.2, 5.2)));
 
-    float bandEnvelope = exp(-pow((pos.y - uCenterY) * 0.68, 2.0));
+    // Tighten vertical spread on Screen 2 so red band dots stay strictly around the top NOID logo
+    float spread = mix(0.68, 2.05, uScrollProgress);
+    float bandEnvelope = exp(-pow((pos.y - uCenterY) * spread, 2.0));
     float energy = clamp(
-      bandEnvelope * (0.14 + wave * 0.24) + cursorProximity * 0.84 + ringWave * 0.18 * bandEnvelope + uBurst * 0.55,
+      bandEnvelope * (0.14 + wave * 0.24) + cursorProximity * 0.84 * bandEnvelope + ringWave * 0.18 * bandEnvelope + uBurst * 0.55 * bandEnvelope,
       0.0,
       1.0
     );
 
     vEnergy = energy;
-    vAlpha = clamp(bandEnvelope * 0.5 + cursorProximity * 0.9, 0.03, 0.95);
+    float screenFade = mix(1.0, 0.45, uScrollProgress);
+    vAlpha = clamp((bandEnvelope * 0.5 + cursorProximity * 0.85 * bandEnvelope) * screenFade, 0.0, 0.95);
 
     if (uReducedMotion < 0.5) {
       pos.z += cursorProximity * 0.85 + sin(uTime * 1.6 + aSeed * 6.28) * 0.08;
@@ -266,6 +270,7 @@ export default function CosmicField({
         uReducedMotion: { value: reducedMotion ? 1 : 0 },
         uBurst: { value: 0 },
         uCenterY: { value: centerY },
+        uScrollProgress: { value: 0 },
       },
       vertexShader: PIXEL_BAND_VERTEX_SHADER,
       fragmentShader: PIXEL_BAND_FRAGMENT_SHADER,
@@ -429,6 +434,7 @@ export default function CosmicField({
     bandMat.uniforms.uPointer.value.set(px, py);
     bandMat.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
     bandMat.uniforms.uBurst.value = burstRef.current;
+    bandMat.uniforms.uScrollProgress.value = p;
     bandMat.uniforms.uCenterY.value =
       gameMode === 'playing'
         ? viewport.height * (isMobile ? 0.14 : 0.13)
@@ -471,19 +477,19 @@ export default function CosmicField({
       orbitRingRef.current.rotation.z = -0.14 + Math.sin(elapsed * 0.35) * 0.03;
     }
 
-    // Living, rotating 3D crimson universe globe with smooth parallax across Screen 1 -> Screen 2
+    // Living, rotating 3D crimson universe globe framed cleanly below the Screen 2 headline
     if (planetGroupRef.current) {
       const targetPlanetY =
         gameMode === 'playing'
           ? -viewport.height * 1.08
           : THREE.MathUtils.lerp(
               -viewport.height * (isMobile ? 0.66 : 0.62),
-              -viewport.height * (isMobile ? 0.18 : 0.16),
+              -viewport.height * (isMobile ? 0.36 : 0.34),
               p
             );
-      const targetPlanetZ = THREE.MathUtils.lerp(-8.8, -10.4, p);
+      const targetPlanetZ = THREE.MathUtils.lerp(-8.8, -10.8, p);
       const targetPlanetScale =
-        (isMobile ? 1.05 : 1.55) * THREE.MathUtils.lerp(1.0, 1.18, p);
+        (isMobile ? 1.05 : 1.55) * THREE.MathUtils.lerp(1.0, 1.12, p);
 
       planetGroupRef.current.position.y = THREE.MathUtils.lerp(
         planetGroupRef.current.position.y,
@@ -629,7 +635,7 @@ export default function CosmicField({
 
         {/* Rotating surface mini-dot lattice on globe */}
         <points ref={planetPointsRef} geometry={planetDotsGeo}>
-          <pointsMaterial color="#ff3b3b" size={0.045} transparent opacity={0.55} />
+          <pointsMaterial color="#ff3b3b" size={0.036} transparent opacity={0.22} />
         </points>
 
         {/* Concentric rotating planetary orbital rings + orbiting moons */}
