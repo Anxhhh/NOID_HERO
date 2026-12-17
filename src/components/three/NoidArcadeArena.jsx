@@ -461,8 +461,10 @@ export default function NoidArcadeArena({
     const maxWidthFit = viewport.width * (isMobile ? 0.86 : isPlaying ? 0.44 : 0.68);
     const maxHeightFit = viewport.height * (isMobile ? 0.62 : 0.72);
     // Screen 1 (0): commanding centered NOID logo filling the middle space;
-    // Screen 2 (1): compact emblem docked cleanly at the top of Window 2
-    const scrollScaleFactor = isPlaying ? 1 : THREE.MathUtils.lerp(1.0, 0.56, scrollProgress);
+    // Screen 2 (1): compact emblem docked high inside the top stage cleanly above the headline
+    const scrollScaleFactor = isPlaying
+      ? 1
+      : THREE.MathUtils.lerp(1.0, isMobile ? 0.49 : 0.56, scrollProgress);
     const logoScale = Math.min(maxWidthFit, maxHeightFit * 1.9, 6.4) * scrollScaleFactor;
     const quadSize = 0.072 * logoScale;
 
@@ -471,7 +473,7 @@ export default function NoidArcadeArena({
       : viewport.height *
         THREE.MathUtils.lerp(
           isMobile ? 0.08 : 0.06,
-          isMobile ? 0.365 : 0.345,
+          isMobile ? 0.388 : 0.345,
           scrollProgress
         );
 

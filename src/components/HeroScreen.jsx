@@ -1,4 +1,4 @@
-import { ArrowDown, Gamepad2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDown, Compass, Gamepad2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import LaunchCountdown from './LaunchCountdown';
 
 function HudCrosshairMarker({ className = '' }) {
@@ -19,7 +19,11 @@ export default function HeroScreen({
   hiScore,
   lastRunStats,
   sfxEnabled,
+  tiltSupported,
+  tiltEnabled,
   onToggleSfx,
+  onToggleTilt,
+  onCalibrateTilt,
   onStartGame,
   onExitGame,
   onGoToDetails,
@@ -31,7 +35,9 @@ export default function HeroScreen({
     <section
       id="screen-hero"
       aria-label="NOID Cosmic Stage and Launch Countdown"
-      className="relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16"
+      className={`relative mx-auto flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden px-4 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-6 md:px-14 lg:px-16 ${
+        isPlaying ? 'noid-game-locked' : ''
+      }`}
     >
       {/* Subtle left/right HUD crosshair rails */}
       <div
@@ -51,12 +57,12 @@ export default function HeroScreen({
         <HudCrosshairMarker />
       </div>
 
-      {/* Top Minimal Status Tags (No website header/nav) */}
+      {/* Top Minimal Status Tags / Locked Arcade Scoreboard */}
       {isPlaying ? (
         <div
           role="status"
           aria-live="polite"
-          className="grid grid-cols-2 items-center gap-2 border border-[#ff1a1a]/50 bg-[#080808]/88 px-3 py-2 font-pixel text-xs tracking-[0.12em] backdrop-blur-sm sm:grid-cols-5 sm:px-4"
+          className="grid grid-cols-2 items-center gap-2 border border-[#ff1a1a]/50 bg-[#080808]/90 px-3 py-2 font-pixel text-xs tracking-[0.12em] backdrop-blur-sm sm:grid-cols-5 sm:px-4"
         >
           <div className="flex items-center gap-2 text-white">
             <span className="text-zinc-400">SCORE</span>
@@ -99,7 +105,35 @@ export default function HeroScreen({
             </span>
           </div>
 
-          <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-1">
+          <div className="col-span-2 flex items-center justify-end gap-1.5 sm:col-span-1">
+            {tiltSupported ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onToggleTilt}
+                  aria-label={tiltEnabled ? 'Disable hand tilt steering' : 'Enable hand tilt steering'}
+                  className={`inline-flex h-7 cursor-pointer items-center gap-1 border px-2 font-pixel text-[10px] tracking-[0.1em] transition-colors sm:hidden ${
+                    tiltEnabled
+                      ? 'border-[#ff1a1a]/70 bg-[#ff1a1a]/20 text-white'
+                      : 'border-white/15 bg-white/[0.04] text-zinc-400'
+                  }`}
+                >
+                  <Compass className="h-3 w-3 text-[#ff4d4d]" aria-hidden="true" />
+                  <span>{tiltEnabled ? 'TILT ON' : 'TILT OFF'}</span>
+                </button>
+                {tiltEnabled ? (
+                  <button
+                    type="button"
+                    onClick={onCalibrateTilt}
+                    aria-label="Recalibrate tilt center angle"
+                    className="inline-flex h-7 cursor-pointer items-center border border-white/15 bg-white/[0.04] px-2 font-pixel text-[10px] tracking-[0.08em] text-zinc-300 hover:text-white sm:hidden"
+                  >
+                    ZERO
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+
             <button
               type="button"
               onClick={onToggleSfx}
@@ -141,12 +175,14 @@ export default function HeroScreen({
       {/* Main Content Area */}
       {isPlaying ? (
         <div className="flex flex-1 flex-col items-center justify-end pb-3 text-center">
-          <p className="pointer-events-none border border-white/15 bg-[#050505]/75 px-3 py-1 font-pixel text-[10px] tracking-[0.16em] text-zinc-400 backdrop-blur-sm sm:text-xs">
+          <p className="pointer-events-none border border-white/15 bg-[#050505]/75 px-3 py-1 font-pixel text-[10px] tracking-[0.14em] text-zinc-300 backdrop-blur-sm sm:text-xs">
             <span className="hidden sm:inline">
               MOVE CURSOR OR ← → TO STEER · CLICK / SPACE RAPID FIRE · ESC TO EXIT
             </span>
             <span className="sm:hidden">
-              DRAG ANYWHERE TO STEER · AUTO-FIRE ACTIVE
+              {tiltEnabled
+                ? 'ROTATE PHONE IN HANDS OR DRAG TO STEER · AUTO-FIRE'
+                : 'DRAG ANYWHERE TO STEER · AUTO-FIRE ACTIVE'}
             </span>
           </p>
         </div>
@@ -188,7 +224,7 @@ export default function HeroScreen({
           {/* Open Center Stage — Reserved for the huge centered 3D NOID logo */}
           <div className="flex-1" aria-hidden="true" />
 
-          {/* Screen 1 Lower Dock: Game Controls + Countdown + Transition Prompt (No hero text) */}
+          {/* Screen 1 Lower Dock: Game Controls + Countdown + Transition Prompt */}
           <div className="mt-auto flex flex-col items-center gap-3 sm:gap-3.5">
             <div className="flex items-center justify-center gap-2">
               <button

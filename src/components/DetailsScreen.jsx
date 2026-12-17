@@ -80,16 +80,23 @@ export default function DetailsScreen({
         <HudCrosshairMarker />
       </div>
 
-      {/* Top cosmic stage framing the docked persistent 3D NOID logo */}
+      {/* Top cosmic stage strictly reserved so the docked 3D NOID logo NEVER overlaps the headline */}
       <div
-        className="h-[15dvh] min-h-[96px] max-h-[150px] w-full shrink-0 sm:h-[20dvh] sm:min-h-[130px] sm:max-h-[188px]"
+        className="h-[20dvh] min-h-[132px] max-h-[175px] w-full shrink-0 sm:h-[21dvh] sm:min-h-[138px] sm:max-h-[190px]"
         aria-hidden="true"
       />
 
-      {/* Screen 2 Editorial Layout:
-          Mobile (<sm): Large bold Text (top) -> Sleek inline Email (mid) -> Compact Clock (bottom)
+      {/* Screen 2 Spatial Core:
+          Mobile (<sm): Text (top) -> Sleek Inline Email Pill (mid) -> Compact Clock (bottom)
           Desktop (sm+): Clock -> Text -> Email */}
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-between py-2 text-center sm:justify-center sm:gap-5 sm:py-1">
+      <div
+        style={{
+          transform: reducedMotion
+            ? undefined
+            : 'translate3d(calc(var(--sx, 0) * 7px), calc(var(--sy, 0) * 4px), 0)',
+        }}
+        className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-evenly py-1 text-center transition-transform duration-150 ease-out sm:justify-center sm:gap-5"
+      >
         <motion.div {...stagger(0.08)} className="order-3 w-full sm:order-1">
           <LaunchCountdown reducedMotion={reducedMotion} compact />
         </motion.div>
@@ -97,14 +104,14 @@ export default function DetailsScreen({
         <motion.div {...stagger(0.16)} className="order-1 flex flex-col items-center sm:order-2">
           <h1
             id="details-screen-heading"
-            className="noid-glitch-hover font-display text-[2.55rem] font-bold leading-[0.98] tracking-[-0.04em] text-white min-[390px]:text-[2.8rem] sm:text-5xl md:text-[3.6rem]"
+            className="noid-glitch-hover font-display text-[2.35rem] font-bold leading-[0.98] tracking-[-0.04em] text-white min-[390px]:text-[2.65rem] sm:text-5xl md:text-[3.6rem]"
           >
             You are not your
             <br />
             job title.
           </h1>
 
-          <p className="mx-auto mt-3 max-w-[310px] text-[15px] leading-[1.45] text-zinc-300 min-[390px]:max-w-sm min-[390px]:text-base sm:mt-3.5 sm:max-w-md">
+          <p className="mx-auto mt-2.5 max-w-[310px] text-[15px] leading-[1.42] text-zinc-300 min-[390px]:max-w-sm min-[390px]:text-base sm:mt-3.5 sm:max-w-md">
             We’re building something for people who never fit in one.
           </p>
         </motion.div>
@@ -116,7 +123,7 @@ export default function DetailsScreen({
             reducedMotion={reducedMotion}
             idSuffix="details"
           />
-          <p className="mt-2.5 font-pixel text-xs tracking-[0.14em] text-zinc-400">
+          <p className="mt-2 font-pixel text-xs tracking-[0.14em] text-zinc-400">
             WAITLIST GETS IN FIRST.
           </p>
         </motion.div>

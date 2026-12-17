@@ -21,8 +21,18 @@
     background-color: #050505;
     color: #f5f5f5;
     overflow-x: hidden;
+    overscroll-behavior: none;
     font-family: var(--font-sans);
   }
+}
+
+/* Lock touch scrolling, pull-to-refresh, and text selection during mobile arcade play */
+.noid-game-locked {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Chunky 80s CRT / Arcade scanline overlay */
@@ -43,14 +53,6 @@
     0 2px 0 0 rgba(255, 26, 26, 0.55),
     -2px 0 0 0 rgba(255, 26, 26, 0.55),
     2px 0 0 0 rgba(255, 26, 26, 0.55);
-}
-
-/* Pixelated subtle background grid */
-.noid-pixel-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 26, 26, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 26, 26, 0.045) 1px, transparent 1px);
-  background-size: 16px 16px;
 }
 
 @keyframes noid-glitch-shift {

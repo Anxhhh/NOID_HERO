@@ -5,6 +5,7 @@ import DetailsScreen from './components/DetailsScreen';
 import TeamAccessModal from './components/TeamAccessModal';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useViewport } from './hooks/useViewport';
+import { useGyroTilt } from './hooks/useGyroTilt';
 import { retroSfx } from './audio/retroSfx';
 
 const NoidUniverseCanvas = lazy(() => import('./components/three/NoidUniverseCanvas'));
@@ -24,6 +25,16 @@ function loadHiScore() {
 export default function App() {
   const { isMobile } = useViewport();
   const reducedMotion = useReducedMotion();
+  const {
+    isSupported: tiltSupported,
+    tiltEnabled,
+    gyroRef,
+    requestTiltPermission,
+    toggleTilt,
+    calibrate: calibrateTilt,
+  } = useGyroTilt({ enabled: !reducedMotion, reducedMotion });
+
+  const rootRef = useRef(null);
   const emailInputRef = useRef(null);
   const window1Ref = useRef(null);
   const window2Ref = useRef(null);
@@ -53,13 +64,17 @@ export default function App() {
       const now = Date.now();
       if (now - lastTransitionRef.current < 420) return;
       lastTransitionRef.current = now;
+      if (isMobile && nextWindow === 1) {
+        // Request spatial gyro permission on user swipe/tap gesture if supported
+        requestTiltPermission();
+      }
       setActiveWindow((prev) => {
         if (prev === nextWindow) return prev;
         setBurstSignal((b) => b + 1);
         return nextWindow;
       });
     },
-    [gameMode, teamAccessOpen]
+    [gameMode, teamAccessOpen, isMobile, requestTiltPermission]
   );
 
   // Wheel, touch swipe, and keyboard single-window parallax controls (zero native scroll)
@@ -129,14 +144,90 @@ export default function App() {
     }
   }, [activeWindow, teamAccessOpen]);
 
+  // Lock mobile viewport touch/scroll/orientation cleanly during active NOID-80 arcade play
+  useEffect(() => {
+    if (gameMode !== 'playing') return undefined;
+
+    document.documentElement.classList.add('noid-game-locked');
+    document.body.classList.add('noid-game-locked');
+    const preventTouchDefault = (e) => {
+      if (e.target?.closest('button, a, input')) return;
+      e.preventDefault();
+    };
+    window.addEventListener('touchmove', preventTouchDefault, { passive: false });
+
+    try {
+      window.screen?.orientation?.lock?.('portrait')?.catch?.(() => {});
+    } catch {
+      // Orientation lock unsupported on some mobile browsers
+    }
+
+    return () => {
+      document.documentElement.classList.remove('noid-game-locked');
+      document.body.classList.remove('noid-game-locked');
+      window.removeEventListener('touchmove', preventTouchDefault);
+      try {
+        window.screen?.orientation?.unlock?.();
+      } catch {
+        // Ignore
+      }
+    };
+  }, [gameMode]);
+
+  // Smooth spatial parallax CSS variables (--sx, --sy) for mobile tilt & desktop pointer depth
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    let rafId = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+
+    const onPointer = (e) => {
+      if (e.pointerType === 'touch') return;
+      targetX = (e.clientX / window.innerWidth) * 2 - 1;
+      targetY = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+
+    const tick = (timeMs) => {
+      const g = gyroRef.current;
+      if (tiltEnabled && g.active) {
+        targetX = g.x;
+        targetY = -g.y;
+      } else if (isMobile) {
+        const t = timeMs * 0.001;
+        targetX = Math.sin(t * 0.52) * 0.35;
+        targetY = Math.cos(t * 0.41) * 0.25;
+      }
+
+      curX += (targetX - curX) * 0.14;
+      curY += (targetY - curY) * 0.14;
+      if (rootRef.current) {
+        rootRef.current.style.setProperty('--sx', curX.toFixed(3));
+        rootRef.current.style.setProperty('--sy', curY.toFixed(3));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointer);
+    };
+  }, [reducedMotion, isMobile, tiltEnabled, gyroRef]);
+
   const handleStartGame = useCallback(() => {
     setActiveWindow(0);
+    if (isMobile || tiltSupported) {
+      requestTiltPermission();
+    }
     retroSfx.setEnabled(sfxEnabled);
     retroSfx.playStart();
     setGameSessionId((id) => id + 1);
     setGameMode('playing');
     setBurstSignal((prev) => prev + 1);
-  }, [sfxEnabled]);
+  }, [sfxEnabled, isMobile, tiltSupported, requestTiltPermission]);
 
   const handleExitGame = useCallback(() => {
     setGameMode('idle');
@@ -203,7 +294,12 @@ export default function App() {
     : { duration: 0.72, ease: [0.22, 1, 0.36, 1] };
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050505] text-[#f5f5f5]">
+    <div
+      ref={rootRef}
+      className={`relative h-[100dvh] w-full overflow-hidden bg-[#050505] text-[#f5f5f5] ${
+        gameMode === 'playing' ? 'noid-game-locked' : ''
+      }`}
+    >
       {/* Fixed interactive Three.js cosmic universe + rotating globe + persistent 3D NOID logo */}
       <Suspense fallback={<div aria-hidden="true" className="fixed inset-0 bg-[#050505]" />}>
         <NoidUniverseCanvas
@@ -213,6 +309,8 @@ export default function App() {
           gameMode={gameMode}
           gameSessionId={gameSessionId}
           activeWindow={activeWindow}
+          gyroRef={gyroRef}
+          tiltEnabled={tiltEnabled}
           onHudUpdate={handleHudUpdate}
           onGameOver={handleGameOver}
         />
@@ -228,9 +326,9 @@ export default function App() {
         className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_50%_42%,rgba(255,26,26,0.09),transparent_50%),radial-gradient(ellipse_85%_34%_at_50%_108%,rgba(255,26,26,0.22),transparent_68%),radial-gradient(circle_at_50%_50%,transparent_55%,rgba(5,5,5,0.82)_100%)]"
       />
 
-      {/* Single-Window Dual-Layer Parallax Stage */}
+      {/* Single-Window Dual-Layer Spatial Parallax Stage */}
       <main className="relative z-10 h-[100dvh] w-full overflow-hidden">
-        {/* Window 1: Centered Logo Space + Game + Dot-Matrix Countdown */}
+        {/* Window 1: Centered Logo Space + Game + Compact Countdown */}
         <motion.div
           ref={window1Ref}
           aria-hidden={activeWindow !== 0 || teamAccessOpen}
@@ -251,14 +349,18 @@ export default function App() {
             hiScore={hiScore}
             lastRunStats={lastRunStats}
             sfxEnabled={sfxEnabled}
+            tiltSupported={tiltSupported}
+            tiltEnabled={tiltEnabled}
             onToggleSfx={handleToggleSfx}
+            onToggleTilt={toggleTilt}
+            onCalibrateTilt={calibrateTilt}
             onStartGame={handleStartGame}
             onExitGame={handleExitGame}
             onGoToDetails={() => switchWindow(1)}
           />
         </motion.div>
 
-        {/* Window 2: Docked Logo + Dot-Matrix Countdown + Job Title & Email Waitlist */}
+        {/* Window 2: Docked Top Logo + Spatial Mobile Layout (Text Top -> Email Mid -> Clock Bottom) */}
         <motion.div
           ref={window2Ref}
           aria-hidden={activeWindow !== 1 || teamAccessOpen}

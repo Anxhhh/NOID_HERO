@@ -69,14 +69,13 @@ function CameraRig({
     }
 
     const p = windowProgressRef.current;
-    // Mid-transition warp dip creates an intentional 3D spatial parallax push between Window 1 & Window 2
-    const warpDip = Math.sin(p * Math.PI) * 0.65;
-    const targetX = pointerRef.current.x * 0.44;
-    const targetY = pointerRef.current.y * 0.28 - p * 0.26;
-    cam.position.x = THREE.MathUtils.lerp(cam.position.x, targetX, 0.055);
-    cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetY, 0.055);
+    const warpDip = Math.sin(p * Math.PI) * 0.72;
+    const targetX = pointerRef.current.x * (isMobile ? 0.56 : 0.44);
+    const targetY = pointerRef.current.y * (isMobile ? 0.34 : 0.28) - p * 0.24;
+    cam.position.x = THREE.MathUtils.lerp(cam.position.x, targetX, 0.065);
+    cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetY, 0.065);
     cam.position.z = THREE.MathUtils.lerp(cam.position.z, baseZ - warpDip + p * 0.35, 0.08);
-    cam.lookAt(0, -p * 0.08, 0);
+    cam.lookAt(0, -p * 0.06, 0);
   });
   return null;
 }
@@ -88,11 +87,14 @@ export default function NoidUniverseCanvas({
   gameMode = 'idle',
   gameSessionId = 0,
   activeWindow = 0, // 0 = Window 1, 1 = Window 2
+  gyroRef,
+  tiltEnabled = false,
   onHudUpdate,
   onGameOver,
 }) {
   const [webglReady, setWebglReady] = useState(() => hasWebGLSupport());
   const pointerRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, active: false });
+  const touchActiveRef = useRef(false);
   const windowProgressRef = useRef(activeWindow);
 
   useEffect(() => {
@@ -100,6 +102,7 @@ export default function NoidUniverseCanvas({
 
     let rafId = 0;
     const onPointerMove = (e) => {
+      if (e.pointerType === 'touch') return;
       pointerRef.current.active = true;
       pointerRef.current.targetX = (e.clientX / window.innerWidth) * 2 - 1;
       pointerRef.current.targetY = -((e.clientY / window.innerHeight) * 2 - 1);
@@ -114,6 +117,7 @@ export default function NoidUniverseCanvas({
     const onTouchStart = (e) => {
       const touch = e.touches?.[0];
       if (!touch) return;
+      touchActiveRef.current = true;
       pointerRef.current.active = true;
       pointerRef.current.targetX = (touch.clientX / window.innerWidth) * 2 - 1;
       pointerRef.current.targetY = -((touch.clientY / window.innerHeight) * 2 - 1);
@@ -122,14 +126,34 @@ export default function NoidUniverseCanvas({
     const onTouchMove = (e) => {
       const touch = e.touches?.[0];
       if (!touch) return;
+      touchActiveRef.current = true;
       pointerRef.current.active = true;
       pointerRef.current.targetX = (touch.clientX / window.innerWidth) * 2 - 1;
       pointerRef.current.targetY = -((touch.clientY / window.innerHeight) * 2 - 1);
     };
 
-    const smoothStep = () => {
-      pointerRef.current.x += (pointerRef.current.targetX - pointerRef.current.x) * 0.2;
-      pointerRef.current.y += (pointerRef.current.targetY - pointerRef.current.y) * 0.2;
+    const onTouchEnd = () => {
+      touchActiveRef.current = false;
+    };
+
+    const smoothStep = (timeMs) => {
+      const g = gyroRef?.current;
+      const useGyro = Boolean(tiltEnabled && g?.active && !touchActiveRef.current);
+
+      if (useGyro) {
+        pointerRef.current.active = true;
+        pointerRef.current.targetX = Math.max(-1, Math.min(1, g.x * 1.15));
+        pointerRef.current.targetY = Math.max(-1, Math.min(1, g.y * 1.05));
+      } else if (isMobile && !touchActiveRef.current && gameMode !== 'playing' && !reducedMotion) {
+        // Gentle ambient spatial figure-8 drift on mobile when neither touching nor using gyro
+        const t = timeMs * 0.001;
+        pointerRef.current.active = true;
+        pointerRef.current.targetX = Math.sin(t * 0.52) * 0.32;
+        pointerRef.current.targetY = Math.cos(t * 0.41) * 0.22;
+      }
+
+      pointerRef.current.x += (pointerRef.current.targetX - pointerRef.current.x) * 0.22;
+      pointerRef.current.y += (pointerRef.current.targetY - pointerRef.current.y) * 0.22;
       rafId = requestAnimationFrame(smoothStep);
     };
 
@@ -137,6 +161,7 @@ export default function NoidUniverseCanvas({
     document.addEventListener('mouseleave', onPointerLeave, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     rafId = requestAnimationFrame(smoothStep);
 
     return () => {
@@ -145,8 +170,9 @@ export default function NoidUniverseCanvas({
       document.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [reducedMotion, gameMode]);
+  }, [reducedMotion, gameMode, isMobile, gyroRef, tiltEnabled]);
 
   const fallback = <Noid2DFallback isMobile={isMobile} reducedMotion={reducedMotion} />;
 

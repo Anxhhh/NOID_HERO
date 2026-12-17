@@ -411,7 +411,7 @@ export default function CosmicField({
         : viewport.height *
           THREE.MathUtils.lerp(
             isMobile ? 0.08 : 0.06,
-            isMobile ? 0.365 : 0.345,
+            isMobile ? 0.388 : 0.345,
             p
           );
 
