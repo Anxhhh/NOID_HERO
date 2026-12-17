@@ -1,5 +1,7 @@
 # NOID — Retro-Futuristic Waitlist & Playable Space Experience
 
+Live Demo: https://anxhhh.github.io/NOID_HERO/
+
 Interactive single-page waitlist landing page for **NOID** built with React, Vite, Three.js (`@react-three/fiber`), Framer Motion, and Tailwind CSS.
 
 ## Features
