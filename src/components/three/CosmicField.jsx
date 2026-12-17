@@ -121,13 +121,14 @@ const PLANET_RIM_VERTEX_SHADER = /* glsl */ `
 
 const PLANET_RIM_FRAGMENT_SHADER = /* glsl */ `
   uniform float uPulse;
+  uniform float uEclipse;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
   void main() {
-    float fresnel = pow(1.0 - clamp(dot(vNormal, vViewDir), 0.0, 1.0), 3.2);
-    vec3 rimCol = mix(vec3(0.55, 0.03, 0.05), vec3(1.0, 0.18, 0.14), fresnel);
-    float alpha = fresnel * (0.42 + uPulse * 0.16);
+    float fresnel = pow(1.0 - clamp(dot(vNormal, vViewDir), 0.0, 1.0), 3.0 - uEclipse * 0.5);
+    vec3 rimCol = mix(vec3(0.55, 0.03, 0.05), vec3(1.0, 0.22, 0.16), fresnel);
+    float alpha = fresnel * (0.42 + uPulse * 0.16 + uEclipse * 0.24);
     gl_FragColor = vec4(rimCol, alpha);
   }
 `;
@@ -148,9 +149,12 @@ export default function CosmicField({
   const planetPointsRef = useRef(null);
   const planetRing1Ref = useRef(null);
   const planetRing2Ref = useRef(null);
+  const planetRing1TiltRef = useRef(null);
+  const planetRing2TiltRef = useRef(null);
   const moon1Ref = useRef(null);
   const moon2Ref = useRef(null);
   const fragmentsRef = useRef(null);
+  const fgDebrisRef = useRef(null);
   const meteorRef = useRef(null);
   const burstRef = useRef(0);
   const lastBurstRef = useRef(0);
@@ -311,6 +315,7 @@ export default function CosmicField({
       new THREE.ShaderMaterial({
         uniforms: {
           uPulse: { value: 0 },
+          uEclipse: { value: 0 },
         },
         vertexShader: PLANET_RIM_VERTEX_SHADER,
         fragmentShader: PLANET_RIM_FRAGMENT_SHADER,
@@ -343,6 +348,25 @@ export default function CosmicField({
     }
     return new THREE.BufferGeometry().setFromPoints(pts);
   }, []);
+
+  // #5 Near-camera outer-margin foreground debris for strong 3-layer spatial depth
+  const fgDebris = useMemo(() => {
+    const count = isMobile ? 6 : 8;
+    return Array.from({ length: count }, (_, i) => {
+      const side = i % 2 === 0 ? -1 : 1;
+      const xSpread = isMobile ? 1.15 : 2.9;
+      return {
+        id: i,
+        baseX: side * (xSpread + Math.random() * (isMobile ? 0.45 : 1.4)),
+        baseY: (Math.random() - 0.5) * (isMobile ? 3.8 : 3.4),
+        baseZ: 1.5 + Math.random() * 1.1,
+        scale: 0.032 + Math.random() * 0.036,
+        speed: 0.45 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        isRed: i % 2 === 0,
+      };
+    });
+  }, [isMobile]);
 
   const fragments = useMemo(() => {
     return Array.from({ length: fragmentCount }, (_, i) => ({
@@ -417,6 +441,7 @@ export default function CosmicField({
 
     planetRimMat.uniforms.uPulse.value =
       (reducedMotion ? 0 : 0.5 + 0.5 * Math.sin(elapsed * 1.4)) + burstRef.current * 0.6;
+    planetRimMat.uniforms.uEclipse.value = p;
 
     if (starsRef.current && !reducedMotion) {
       starsRef.current.position.x = THREE.MathUtils.lerp(
@@ -490,6 +515,15 @@ export default function CosmicField({
         if (planetRing2Ref.current) {
           planetRing2Ref.current.rotation.y = elapsed * 0.13;
         }
+        // #4 Planetary Ring Tilt shift between Screen 1 and Screen 2
+        if (planetRing1TiltRef.current) {
+          planetRing1TiltRef.current.rotation.x = THREE.MathUtils.lerp(0.08, 0.44, p);
+          planetRing1TiltRef.current.rotation.z = THREE.MathUtils.lerp(0.04, -0.34, p);
+        }
+        if (planetRing2TiltRef.current) {
+          planetRing2TiltRef.current.rotation.x = THREE.MathUtils.lerp(-0.08, -0.3, p);
+          planetRing2TiltRef.current.rotation.z = THREE.MathUtils.lerp(-0.04, 0.24, p);
+        }
         if (moon1Ref.current) {
           const a1 = elapsed * 0.42;
           moon1Ref.current.position.set(Math.cos(a1) * 4.55, 0, Math.sin(a1) * 4.55);
@@ -532,6 +566,25 @@ export default function CosmicField({
           meta.position[1] + Math.sin(elapsed * meta.speed + meta.phase) * 0.25;
         child.position.x = meta.position[0] - px * (0.22 + (idx % 4) * 0.08);
       });
+    }
+
+    // #5 Near-camera foreground debris whip-through (~2.6x faster parallax)
+    if (fgDebrisRef.current) {
+      fgDebrisRef.current.visible = gameMode !== 'playing';
+      if (!reducedMotion && gameMode !== 'playing') {
+        const whip = Math.sin(p * Math.PI);
+        fgDebrisRef.current.children.forEach((child, idx) => {
+          const meta = fgDebris[idx];
+          if (!meta) return;
+          child.rotation.x = elapsed * meta.speed * 1.1 + meta.phase;
+          child.rotation.y = elapsed * meta.speed * 1.4 + meta.phase;
+          child.position.x =
+            meta.baseX - px * 0.85 + Math.cos(elapsed * 0.6 + meta.phase) * 0.14;
+          child.position.y =
+            meta.baseY - py * 0.65 + p * 2.2 + Math.sin(elapsed * meta.speed + meta.phase) * 0.18;
+          child.position.z = meta.baseZ + whip * 0.8;
+        });
+      }
     }
   });
 
@@ -580,18 +633,18 @@ export default function CosmicField({
         </points>
 
         {/* Concentric rotating planetary orbital rings + orbiting moons */}
-        <group rotation={[0.14, 0, 0.08]}>
+        <group ref={planetRing1TiltRef} rotation={[0.08, 0, 0.04]}>
           <lineLoop ref={planetRing1Ref} geometry={ring1Geo}>
-            <lineBasicMaterial color="#ff1a1a" transparent opacity={0.22} />
+            <lineBasicMaterial color="#ff1a1a" transparent opacity={0.24} />
           </lineLoop>
           <mesh ref={moon1Ref} position={[4.55, 0, 0]}>
             <sphereGeometry args={[0.09, 12, 12]} />
             <meshBasicMaterial color="#ff3b3b" />
           </mesh>
         </group>
-        <group rotation={[-0.12, 0, -0.06]}>
+        <group ref={planetRing2TiltRef} rotation={[-0.08, 0, -0.04]}>
           <lineLoop ref={planetRing2Ref} geometry={ring2Geo}>
-            <lineBasicMaterial color="#ffffff" transparent opacity={0.09} />
+            <lineBasicMaterial color="#ffffff" transparent opacity={0.1} />
           </lineLoop>
           <mesh ref={moon2Ref} position={[-5.25, 0, 0]}>
             <sphereGeometry args={[0.065, 10, 10]} />
@@ -619,6 +672,25 @@ export default function CosmicField({
               wireframe={frag.id % 4 !== 0}
               transparent
               opacity={frag.isRed ? 0.6 : 0.35}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* #5 Near-camera outer-margin foreground debris */}
+      <group ref={fgDebrisRef}>
+        {fgDebris.map((item) => (
+          <mesh
+            key={item.id}
+            position={[item.baseX, item.baseY, item.baseZ]}
+            scale={item.scale}
+          >
+            <octahedronGeometry args={[0.9, 0]} />
+            <meshBasicMaterial
+              color={item.isRed ? '#ff2a2a' : '#9ca3af'}
+              wireframe
+              transparent
+              opacity={item.isRed ? 0.45 : 0.25}
             />
           </mesh>
         ))}

@@ -852,6 +852,9 @@ export default function NoidArcadeArena({
 
     const aLitAttr = dotQuadGeo.getAttribute('aLit');
 
+    const transitionWave =
+      !isPlaying && !reducedMotion ? Math.sin(scrollProgress * Math.PI) : 0;
+
     for (let i = 0; i < DOT_COUNT; i++) {
       if (isPlaying && !g.alive[i]) {
         dummy.position.set(0, 0, -999);
@@ -899,7 +902,7 @@ export default function NoidArcadeArena({
           }
 
           const instantLit = THREE.MathUtils.clamp(
-            Math.max(ringBand, ringBand2, hotspot) + clickRing,
+            Math.max(ringBand, ringBand2, hotspot) + clickRing + transitionWave * 0.85,
             0,
             1
           );
@@ -931,6 +934,15 @@ export default function NoidArcadeArena({
         z = 0.25;
         litArray[i] = 1.0;
       } else if (!isPlaying && !reducedMotion) {
+        // #2 Constellation Scatter & Re-Assemble Morph during Screen 1 <-> Screen 2 transition
+        if (transitionWave > 0.005) {
+          const scatterAngle = d.phase * 1.4 + scrollProgress * 2.5;
+          const scatterRadius = transitionWave * 0.16 * logoScale * (0.4 + d.dist);
+          x += Math.cos(scatterAngle) * scatterRadius;
+          y += Math.sin(scatterAngle) * scatterRadius;
+          z += Math.sin(d.phase * 3.1) * 0.65 * transitionWave;
+        }
+
         // Subtle ferrofluid magnetic lift toward the cursor
         const magPull = activePointer ? Math.exp(-Math.pow(cursorDist / 0.18, 2)) : 0;
         const cosmicZ =
