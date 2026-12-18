@@ -32,5 +32,6 @@ jobs:
         with:
           name: noid-waitlist-milesweb-dist
           path: dist/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
