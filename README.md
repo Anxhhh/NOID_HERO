@@ -33,3 +33,10 @@ Copy `.env.example` to `.env` and configure `VITE_WAITLIST_ENDPOINT`:
 ```env
 VITE_WAITLIST_ENDPOINT=https://your-project.supabase.co/functions/v1/waitlist
 ```
+---
+
+## Credits
+
+Designed and developed by **Ansh M** using **Google Antigravity**.
+
+Built with creativity, code, and a little nostalgia for the future.
