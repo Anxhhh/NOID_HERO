@@ -76,7 +76,7 @@ export default function LaunchCountdown({ reducedMotion = false, compact = false
                 }`}
                 aria-hidden="true"
               />
-              <span className="font-mono text-[8px] uppercase tracking-[0.22em] text-zinc-400 sm:text-[9px]">
+              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-300 sm:text-[10px]">
                 LAUNCH DATE
               </span>
             </div>
@@ -87,10 +87,10 @@ export default function LaunchCountdown({ reducedMotion = false, compact = false
         </div>
 
         <div className="flex flex-col items-end text-right">
-          <span className="hidden font-mono text-[8px] tracking-[0.2em] text-zinc-500 sm:inline">
+          <span className="hidden font-mono text-[9px] tracking-[0.18em] text-zinc-400 sm:inline">
             ORBITAL LOCK
           </span>
-          <span className="rounded border border-[#ff1a1a]/35 bg-[#ff1a1a]/10 px-1.5 py-0.5 font-pixel text-[9px] tracking-[0.15em] text-[#ff5252]">
+          <span className="rounded border border-[#ff1a1a]/45 bg-[#ff1a1a]/12 px-1.5 py-0.5 font-pixel text-[10px] tracking-[0.14em] text-[#ff6666]">
             WAVE 01
           </span>
         </div>
@@ -121,7 +121,7 @@ export default function LaunchCountdown({ reducedMotion = false, compact = false
             >
               {unit.value}
             </span>
-            <span className="mt-0.5 font-mono text-[7px] tracking-[0.2em] text-zinc-400 sm:text-[8px]">
+            <span className="mt-0.5 font-mono text-[9px] tracking-[0.16em] text-zinc-300 sm:text-[10px]">
               {unit.label}
             </span>
           </div>

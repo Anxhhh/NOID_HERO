@@ -16,7 +16,7 @@ export function validateEmail(rawEmail) {
  * Configure VITE_WAITLIST_ENDPOINT in .env to persist submissions to a real backend.
  * Never claims persistence when no backend is configured.
  */
-export async function submitWaitlistEmail(rawEmail, { signal } = {}) {
+export async function submitWaitlistEmail(rawEmail, { signal, metadata } = {}) {
   const check = validateEmail(rawEmail);
   if (!check.valid) {
     const err = new Error(check.message);
@@ -47,6 +47,7 @@ export async function submitWaitlistEmail(rawEmail, { signal } = {}) {
     body: JSON.stringify({
       email: check.email,
       source: 'noid-waitlist-web',
+      ...(metadata ? { metadata } : {}),
       submittedAt: new Date().toISOString(),
     }),
     signal,

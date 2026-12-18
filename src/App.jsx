@@ -277,9 +277,9 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [gameMode, teamAccessOpen]);
 
-  // ESC exits active arcade gameplay cleanly back to Screen 1
+  // ESC exits active arcade gameplay or game-over score popup cleanly back to Screen 1
   useEffect(() => {
-    if (gameMode !== 'playing') return undefined;
+    if (gameMode === 'idle') return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         handleExitGame();
@@ -288,6 +288,28 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [gameMode, handleExitGame]);
+
+  const handleSkipToWaitlist = useCallback(
+    (e) => {
+      e.preventDefault();
+      setTeamAccessOpen(false);
+      setGameMode('idle');
+      setActiveWindow(1);
+      window.setTimeout(() => {
+        emailInputRef.current?.focus();
+      }, 120);
+    },
+    []
+  );
+
+  const screenAnnouncement =
+    gameMode === 'playing'
+      ? 'NOID-80 arcade active. Use mouse cursor, arrow keys, drag, or hand tilt to steer.'
+      : gameMode === 'gameover'
+        ? `Mission over. Score ${lastRunStats.score}. Waitlist email form is available inside the score popup.`
+        : activeWindow === 1
+          ? 'Screen 2 active: Waitlist email signup, launch countdown, and team access.'
+          : 'Screen 1 active: Interactive NOID 3D logo and launch countdown.';
 
   const parallaxTransition = reducedMotion
     ? { duration: 0.01 }
@@ -300,6 +322,17 @@ export default function App() {
         gameMode === 'playing' ? 'noid-game-locked' : ''
       }`}
     >
+      <a
+        href="#screen-details"
+        onClick={handleSkipToWaitlist}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:border focus:border-white focus:bg-[#b80f14] focus:px-4 focus:py-2 focus:font-pixel focus:text-xs focus:tracking-[0.12em] focus:text-white"
+      >
+        Skip to waitlist email signup
+      </a>
+
+      <div aria-live="polite" className="sr-only">
+        {screenAnnouncement}
+      </div>
       {/* Fixed interactive Three.js cosmic universe + rotating globe + persistent 3D NOID logo */}
       <Suspense fallback={<div aria-hidden="true" className="fixed inset-0 bg-[#050505]" />}>
         <NoidUniverseCanvas
@@ -357,6 +390,7 @@ export default function App() {
             onStartGame={handleStartGame}
             onExitGame={handleExitGame}
             onGoToDetails={() => switchWindow(1)}
+            onSuccessBurst={handlePulse}
           />
         </motion.div>
 

@@ -8,6 +8,8 @@ export default function WaitlistForm({
   onSuccessBurst,
   reducedMotion,
   idSuffix = 'hero',
+  compact = false,
+  metadata,
 }) {
   const inputId = useId();
   const statusId = useId();
@@ -30,7 +32,7 @@ export default function WaitlistForm({
     setFeedback('');
 
     try {
-      const result = await submitWaitlistEmail(check.email);
+      const result = await submitWaitlistEmail(check.email, { metadata });
       if (result.persisted) {
         setStatus('success');
       } else {
@@ -38,7 +40,7 @@ export default function WaitlistForm({
       }
       setFeedback(result.message);
       setEmail('');
-      onSuccessBurst?.();
+      onSuccessBurst?.(check.email);
     } catch (err) {
       setStatus('error');
       setFeedback(err?.message || 'Unable to process request right now. Please try again.');
@@ -48,7 +50,7 @@ export default function WaitlistForm({
   const isSuccess = status === 'success' || status === 'local_only';
 
   return (
-    <div className="mx-auto w-full max-w-[540px]">
+    <div className={`mx-auto w-full ${compact ? 'max-w-full' : 'max-w-[540px]'}`}>
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -60,12 +62,14 @@ export default function WaitlistForm({
         </label>
 
         <div
-          className={`flex flex-row items-center gap-1.5 rounded-full border bg-[#0a0a0d]/90 p-1.5 backdrop-blur-md transition-colors duration-200 sm:gap-2 ${
+          className={`flex flex-row items-center gap-1.5 rounded-full border bg-[#0a0a0d]/90 backdrop-blur-md transition-colors duration-200 ${
+            compact ? 'p-1 sm:gap-1.5' : 'p-1.5 sm:gap-2'
+          } ${
             status === 'error'
               ? 'border-[#ff1a1a]/80 shadow-[0_0_24px_rgba(255,26,26,0.18)]'
               : isSuccess
                 ? 'border-white/30'
-                : 'border-white/20 focus-within:border-white/45 focus-within:shadow-[0_0_28px_rgba(255,26,26,0.16)]'
+                : 'border-white/25 focus-within:border-white/55 focus-within:shadow-[0_0_28px_rgba(255,26,26,0.16)]'
           }`}
         >
           <input
@@ -86,13 +90,21 @@ export default function WaitlistForm({
             }}
             aria-invalid={status === 'error'}
             disabled={status === 'loading'}
-            className="min-h-[42px] min-w-0 flex-1 bg-transparent pl-3.5 pr-1 py-1.5 text-[15px] text-white placeholder:text-zinc-500 focus:outline-none sm:min-h-[46px] sm:pl-5 sm:pr-2"
+            className={`min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-zinc-400 focus:outline-none ${
+              compact
+                ? 'min-h-[42px] pl-3.5 pr-1 py-1 sm:min-h-[44px] sm:pl-4'
+                : 'min-h-[44px] pl-3.5 pr-1 py-1.5 sm:min-h-[46px] sm:pl-5 sm:pr-2'
+            }`}
           />
 
           <button
             type="submit"
             disabled={status === 'loading'}
-            className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#b80f14] px-4 py-2 font-pixel text-[11px] tracking-[0.08em] text-white transition-all hover:bg-[#ff1a1a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] sm:min-h-[46px] sm:px-7 sm:text-sm sm:tracking-[0.1em]"
+            className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#b80f14] font-pixel text-white transition-all hover:bg-[#ff1a1a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] ${
+              compact
+                ? 'min-h-[42px] px-3.5 py-1.5 text-[11px] tracking-[0.08em] sm:min-h-[44px] sm:px-5 sm:text-xs'
+                : 'min-h-[44px] px-4 py-2 text-[11px] tracking-[0.08em] sm:min-h-[46px] sm:px-7 sm:text-sm sm:tracking-[0.1em]'
+            }`}
           >
             {status === 'loading' ? (
               <>

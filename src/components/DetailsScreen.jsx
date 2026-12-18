@@ -135,27 +135,28 @@ export default function DetailsScreen({
       </div>
 
       {/* Minimal Bottom HUD Bar with Team Access popup trigger */}
-      <footer className="mt-auto flex w-full shrink-0 items-center justify-between gap-3 border-t border-white/10 pt-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <footer className="mt-auto flex w-full shrink-0 items-center justify-between gap-3 border-t border-white/10 pt-2.5 sm:pt-3">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <HudCrosshairMarker />
           <button
             type="button"
             onClick={onOpenTeamAccess}
-            className="inline-flex cursor-pointer items-center gap-1.5 truncate font-pixel text-[11px] tracking-[0.14em] text-[#ff3b3b] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 truncate px-2 font-pixel text-[11px] tracking-[0.14em] text-[#ff4d4d] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>TEAM ACCESS</span>
           </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onBackToHero}
-            className="inline-flex cursor-pointer items-center gap-1 font-pixel text-[11px] tracking-[0.14em] text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff1a1a]"
+            aria-label="Return to Screen 1 hero and game stage"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 px-2 font-pixel text-[11px] tracking-[0.14em] text-zinc-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span>BACK</span>
-            <ArrowUp className="h-3 w-3" aria-hidden="true" />
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <NoidCornerDotCluster />
         </div>
