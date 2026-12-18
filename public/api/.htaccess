@@ -1,0 +1,6 @@
+Options -Indexes
+<FilesMatch "\.(php|phar|phtml)$">
+  <IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+  </IfModule>
+</FilesMatch>

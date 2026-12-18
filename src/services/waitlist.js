@@ -5,17 +5,13 @@ export function validateEmail(rawEmail) {
   if (!email) {
     return { valid: false, message: 'Enter an email address to request access.' };
   }
-  if (email.length > 254 || !EMAIL_REGEX.test(email)) {
+  if (email.length > 190 || !EMAIL_REGEX.test(email)) {
     return { valid: false, message: 'That does not look like a valid email address.' };
   }
   return { valid: true, email };
 }
 
-/**
- * Adapter ready for Supabase Edge Functions, Firebase HTTPS Functions, or any REST endpoint.
- * Configure VITE_WAITLIST_ENDPOINT in .env to persist submissions to a real backend.
- * Never claims persistence when no backend is configured.
- */
+/** Sends the signup to the same-origin PHP endpoint on MilesWeb. */
 export async function submitWaitlistEmail(rawEmail, { signal, metadata } = {}) {
   const check = validateEmail(rawEmail);
   if (!check.valid) {
@@ -24,46 +20,27 @@ export async function submitWaitlistEmail(rawEmail, { signal, metadata } = {}) {
     throw err;
   }
 
-  const endpoint = import.meta.env.VITE_WAITLIST_ENDPOINT?.trim();
-
-  if (!endpoint) {
-    // Brief intentional delay so loading state and feedback transitions feel responsive
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    return {
-      persisted: false,
-      email: check.email,
-      status: 'unconfigured',
-      message:
-        'Email verified locally — connect VITE_WAITLIST_ENDPOINT (Supabase / Firebase) to store entries.',
-    };
-  }
-
+  const endpoint = import.meta.env.VITE_WAITLIST_ENDPOINT?.trim() || '/api/waitlist.php';
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify({
-      email: check.email,
-      source: 'noid-waitlist-web',
-      ...(metadata ? { metadata } : {}),
-      submittedAt: new Date().toISOString(),
-    }),
+    credentials: 'same-origin',
+    body: JSON.stringify({ email: check.email, ...(metadata ? { metadata } : {}) }),
     signal,
   });
 
-  if (!response.ok) {
-    let serverMsg = `Request failed (${response.status}). Please try again.`;
-    try {
-      const payload = await response.json();
-      if (payload?.error || payload?.message) {
-        serverMsg = payload.error || payload.message;
-      }
-    } catch {
-      // Ignore non-JSON error bodies
-    }
-    const err = new Error(serverMsg);
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch {
+    // A non-JSON response is treated as a failed submission below.
+  }
+
+  if (!response.ok || payload?.success !== true) {
+    const err = new Error(payload?.message || 'Unable to save your email right now. Please try again.');
     err.code = 'BACKEND_ERROR';
     throw err;
   }
@@ -72,6 +49,6 @@ export async function submitWaitlistEmail(rawEmail, { signal, metadata } = {}) {
     persisted: true,
     email: check.email,
     status: 'stored',
-    message: "You're on the list. Waitlist gets in first.",
+    message: payload.message || "You're on the list. Waitlist gets in first.",
   };
 }

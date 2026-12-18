@@ -1,0 +1,36 @@
+name: Build NOID Waitlist for MilesWeb
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production website
+        run: npx vite build --base=/
+
+      - name: Upload MilesWeb deployment files
+        uses: actions/upload-artifact@v4
+        with:
+          name: noid-waitlist-milesweb-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
